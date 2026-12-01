@@ -1,4 +1,24 @@
 -- Tables de Glean. Ce fichier peut être relancé sans risque (IF NOT EXISTS).
+-- Lancer : npm run db:init
+
+-- ============================================================
+-- 0. FONCTIONS UTILES
+-- ============================================================
+
+-- Distance en km entre deux points GPS (formule de Haversine)
+CREATE OR REPLACE FUNCTION distance_km(
+  lat1 DOUBLE PRECISION, lng1 DOUBLE PRECISION,
+  lat2 DOUBLE PRECISION, lng2 DOUBLE PRECISION
+) RETURNS DOUBLE PRECISION LANGUAGE sql IMMUTABLE STRICT AS $$
+  SELECT 6371 * 2 * ASIN(SQRT(LEAST(1,
+    POWER(SIN(RADIANS(lat2 - lat1) / 2), 2) +
+    COS(RADIANS(lat1)) * COS(RADIANS(lat2)) * POWER(SIN(RADIANS(lng2 - lng1) / 2), 2)
+  )))
+$$;
+
+-- ============================================================
+-- 1. COMPTES
+-- ============================================================
 
 -- Tous les comptes : bénéficiaires, restaurants et administrateurs
 CREATE TABLE IF NOT EXISTS users (
@@ -17,6 +37,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Date à laquelle l'admin a validé le compte
+ALTER TABLE users ADD COLUMN IF NOT EXISTS validated_at TIMESTAMPTZ;
+
 -- Informations propres aux bénéficiaires (1 ligne par compte bénéficiaire)
 CREATE TABLE IF NOT EXISTS beneficiaries (
   user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -30,6 +53,15 @@ CREATE TABLE IF NOT EXISTS beneficiaries (
   proof_mime  TEXT NOT NULL    -- image/png, image/jpeg ou application/pdf
 );
 
+-- Colonnes ajoutées après coup (marche même si la table contient déjà des comptes)
+ALTER TABLE beneficiaries ADD COLUMN IF NOT EXISTS lang        TEXT     NOT NULL DEFAULT 'fr'
+                          CHECK (lang IN ('fr', 'ar'));
+ALTER TABLE beneficiaries ADD COLUMN IF NOT EXISTS sms_consent BOOLEAN  NOT NULL DEFAULT FALSE;
+ALTER TABLE beneficiaries ADD COLUMN IF NOT EXISTS consent_at  TIMESTAMPTZ;
+-- Nombre maximum de repas réservés par jour (anti-abus)
+ALTER TABLE beneficiaries ADD COLUMN IF NOT EXISTS daily_limit SMALLINT NOT NULL DEFAULT 2
+                          CHECK (daily_limit > 0);
+
 -- Informations propres aux restaurants
 CREATE TABLE IF NOT EXISTS restaurants (
   user_id        INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -38,3 +70,109 @@ CREATE TABLE IF NOT EXISTS restaurants (
   tax_id         TEXT NOT NULL,
   opening_hours  TEXT
 );
+
+-- ============================================================
+-- 2. OFFRES ET STOCK PARTAGÉ
+-- ============================================================
+
+-- Une offre = un lot de portions qu'un restaurant donne ce jour-là.
+-- portions_left est LE stock partagé : chaque réservation confirmée le diminue de 1.
+CREATE TABLE IF NOT EXISTS offers (
+  id              SERIAL PRIMARY KEY,
+  restaurant_id   INTEGER NOT NULL REFERENCES restaurants(user_id) ON DELETE CASCADE,
+  title           TEXT NOT NULL,
+  description     TEXT,
+  category        TEXT NOT NULL,
+  allergens       TEXT[] NOT NULL DEFAULT '{}',
+  tags            TEXT[] NOT NULL DEFAULT '{}',
+  photo_path      TEXT,                          -- nom du fichier dans uploads/offres
+  portions_total  INTEGER NOT NULL CHECK (portions_total > 0),
+  portions_left   INTEGER NOT NULL,
+  pickup_start    TIMESTAMPTZ NOT NULL,
+  pickup_end      TIMESTAMPTZ NOT NULL,
+  -- ouverte : réservable / ecoulee : stock à 0 / expiree : créneau passé / retiree : retirée
+  status          TEXT NOT NULL DEFAULT 'ouverte'
+                  CHECK (status IN ('ouverte', 'ecoulee', 'expiree', 'retiree')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  -- La base refuse un stock négatif ou plus grand que le total
+  CHECK (portions_left BETWEEN 0 AND portions_total),
+  CHECK (pickup_end > pickup_start)
+);
+
+CREATE INDEX IF NOT EXISTS offers_status_idx     ON offers (status);
+CREATE INDEX IF NOT EXISTS offers_restaurant_idx ON offers (restaurant_id);
+
+-- ============================================================
+-- 3. RÉSERVATIONS ET CODES DE RETRAIT
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS reservations (
+  id                SERIAL PRIMARY KEY,
+  offer_id          INTEGER NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  beneficiary_id    INTEGER NOT NULL REFERENCES beneficiaries(user_id) ON DELETE CASCADE,
+  canal             TEXT NOT NULL CHECK (canal IN ('site', 'sms')),
+  -- en_attente : SMS envoyé, on attend "OUI" / confirmee : code donné, portion bloquée
+  -- retiree : repas récupéré / expiree : pas de réponse ou pas venu / annulee : annulée
+  status            TEXT NOT NULL DEFAULT 'en_attente'
+                    CHECK (status IN ('en_attente', 'confirmee', 'retiree', 'expiree', 'annulee')),
+  pickup_code       VARCHAR(7),                  -- format GL-1234
+  expires_at        TIMESTAMPTZ,                 -- limite pour répondre OUI
+  reminder_sent_at  TIMESTAMPTZ,                 -- quand la relance a été envoyée
+  confirmed_at      TIMESTAMPTZ,
+  picked_up_at      TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (pickup_code IS NULL OR status <> 'en_attente')
+);
+
+-- Un bénéficiaire ne peut pas avoir 2 réservations EN COURS sur la même offre
+CREATE UNIQUE INDEX IF NOT EXISTS reservations_one_active_idx
+  ON reservations (offer_id, beneficiary_id)
+  WHERE status IN ('en_attente', 'confirmee');
+
+-- Deux réservations confirmées ne peuvent pas avoir le même code de retrait
+CREATE UNIQUE INDEX IF NOT EXISTS reservations_active_code_idx
+  ON reservations (pickup_code)
+  WHERE status = 'confirmee';
+
+-- Pour trouver vite les propositions SMS dont le délai est dépassé
+CREATE INDEX IF NOT EXISTS reservations_pending_idx
+  ON reservations (expires_at)
+  WHERE status = 'en_attente';
+
+-- ============================================================
+-- 4. JOURNAL DES SMS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS sms_log (
+  id              SERIAL PRIMARY KEY,
+  user_id         INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- NULL si numéro inconnu
+  reservation_id  INTEGER REFERENCES reservations(id) ON DELETE SET NULL,
+  offer_id        INTEGER REFERENCES offers(id) ON DELETE SET NULL,
+  phone           TEXT NOT NULL,
+  direction       TEXT NOT NULL CHECK (direction IN ('envoye', 'recu')),
+  -- proposition / relance / code / annulation / info : envoyés ; reponse : reçu
+  kind            TEXT NOT NULL
+                  CHECK (kind IN ('proposition', 'relance', 'code', 'annulation', 'info', 'reponse')),
+  body            TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'livre'
+                  CHECK (status IN ('en_attente', 'livre', 'echec')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS sms_log_created_idx ON sms_log (created_at DESC);
+
+-- ============================================================
+-- 5. POINTS ET RÉCOMPENSES DES RESTAURANTS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS points_log (
+  id              SERIAL PRIMARY KEY,
+  restaurant_id   INTEGER NOT NULL REFERENCES restaurants(user_id) ON DELETE CASCADE,
+  points          INTEGER NOT NULL,
+  reason          TEXT NOT NULL,     -- Offre publiée / Repas retiré / Offre entièrement écoulée
+  offer_id        INTEGER REFERENCES offers(id) ON DELETE SET NULL,
+  reservation_id  INTEGER REFERENCES reservations(id) ON DELETE SET NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS points_log_restaurant_idx ON points_log (restaurant_id);

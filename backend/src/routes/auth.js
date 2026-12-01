@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import pool from '../db.js'
 import { uploadProof } from '../upload.js'
+import { normalizePhone } from '../lib/format.js'
 
 const router = Router()
 
@@ -51,15 +52,19 @@ router.post('/register', uploadProof.single('proofFile'), async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO users (role, email, phone, password_hash, address, city, latitude, longitude)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [b.role, b.email.trim().toLowerCase(), b.phone, hash, b.address, b.city, b.latitude, b.longitude]
+      [b.role, b.email.trim().toLowerCase(), normalizePhone(b.phone), hash, b.address, b.city, b.latitude, b.longitude]
     )
     const userId = rows[0].id
 
     if (b.role === 'beneficiaire') {
+      // Consentement SMS : case cochée dans le formulaire ("true", "on" ou "1")
+      const consent = ['true', 'on', '1', 'yes'].includes(String(b.smsConsent).toLowerCase())
       await client.query(
-        `INSERT INTO beneficiaries (user_id, first_name, last_name, birth_date, cin, proof_type, proof_path, proof_name, proof_mime)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [userId, b.firstName, b.lastName, b.birthDate, b.cin, b.proofType, file.filename, file.originalname, file.mimetype]
+        `INSERT INTO beneficiaries (user_id, first_name, last_name, birth_date, cin, proof_type, proof_path,
+                                    proof_name, proof_mime, lang, sms_consent, consent_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CASE WHEN $11 THEN NOW() END)`,
+        [userId, b.firstName, b.lastName, b.birthDate, b.cin, b.proofType, file.filename, file.originalname,
+         file.mimetype, b.lang === 'ar' ? 'ar' : 'fr', consent]
       )
     } else {
       await client.query(
