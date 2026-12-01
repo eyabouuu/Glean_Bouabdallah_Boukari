@@ -3,7 +3,7 @@ import { Router } from 'express'
 import pool from '../db.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { reserve, cancelReservation, countToday, ReservationError } from '../services/reservations.js'
-import { normalizePhone, relativeDate, slot, RESERVATION_LABELS, CANAL_LABELS } from '../lib/format.js'
+import { normalizePhone, relativeDate, slot, baseUrl, RESERVATION_LABELS, CANAL_LABELS } from '../lib/format.js'
 
 const router = Router()
 router.use(requireAuth, requireRole('beneficiaire'))
@@ -74,7 +74,7 @@ router.patch('/', async (req, res) => {
 // GET /api/me/reservations : historique (format du mock "reservations")
 router.get('/reservations', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT r.*, o.title, o.pickup_start, o.pickup_end, rest.name AS restaurant
+    `SELECT r.*, o.title, o.pickup_start, o.pickup_end, o.photo_path, o.category, rest.name AS restaurant
        FROM reservations r
        JOIN offers o ON o.id = r.offer_id
        JOIN restaurants rest ON rest.user_id = o.restaurant_id
@@ -82,11 +82,14 @@ router.get('/reservations', async (req, res) => {
       ORDER BY r.created_at DESC`,
     [req.user.id]
   )
+  const base = baseUrl(req)
   res.json(rows.map((r) => ({
     id: r.id,
     offerId: r.offer_id,
     offer: r.title,
     restaurant: r.restaurant,
+    category: r.category,
+    img: r.photo_path ? `${base}/uploads/offres/${r.photo_path}` : null,
     slot: slot(r.pickup_start, r.pickup_end),
     canal: CANAL_LABELS[r.canal],
     status: RESERVATION_LABELS[r.status],

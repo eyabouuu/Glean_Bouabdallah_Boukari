@@ -3,9 +3,10 @@ import { Send, Bot } from 'lucide-react'
 import BeneficiaryLayout from '../../components/BeneficiaryLayout'
 import Card from '../../components/Card'
 import OfferCard from '../../components/OfferCard'
-import { offers, km } from '../../data/mockData'
+import { useApi } from '../../hooks/useApi'
+import { byDistance } from '../../lib/offers'
 
-// Simulation : le vrai chatbot appellera l'API IA du backend
+// Recherche par mots-clés sur les vraies offres (en attendant l'assistant IA du backend)
 const keywords = {
   vegetarien: ['végétarien', 'vegetarien', 'veggie', 'sans viande'],
   pain: ['pain', 'baguette'],
@@ -17,11 +18,13 @@ const keywords = {
 }
 const chips = ['Un repas végétarien', 'Du pain', 'Une pizza', 'Un dessert', 'Une soupe chaude']
 
-function answer(text) {
+function answer(text, offers) {
   const t = text.toLowerCase()
   const tags = Object.keys(keywords).filter((k) => keywords[k].some((w) => t.includes(w)))
-  const found = offers.filter((o) => o.qty > 0 && (tags.length === 0 || tags.every((tg) => o.tags.includes(tg))))
-  const sorted = [...found].sort((a, b) => km(a.distance) - km(b.distance)).slice(0, 3)
+  // Un mot-clé correspond au tag de l'offre, ou apparaît dans son titre / sa catégorie
+  const matches = (o, tg) => o.tags.includes(tg) || keywords[tg].some((w) => `${o.title} ${o.category}`.toLowerCase().includes(w))
+  const found = offers.filter((o) => o.qty > 0 && (tags.length === 0 || tags.every((tg) => matches(o, tg))))
+  const sorted = [...found].sort(byDistance).slice(0, 3)
   return {
     text: sorted.length
       ? `J'ai trouvé ${sorted.length} offre(s) disponible(s), de la plus proche à la plus éloignée :`
@@ -35,6 +38,7 @@ export default function Chatbot() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const box = useRef(null)
+  const { data: offers } = useApi('/api/offers')
 
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' })
@@ -46,7 +50,7 @@ export default function Chatbot() {
     setInput('')
     setBusy(true)
     setTimeout(() => {
-      setMsgs((m) => [...m, { from: 'bot', ...answer(text) }])
+      setMsgs((m) => [...m, { from: 'bot', ...answer(text, offers || []) }])
       setBusy(false)
     }, 900)
   }

@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { offers, categories, km } from '../data/mockData'
 import OfferCard from '../components/OfferCard'
+import ApiState from '../components/ApiState'
+import { useApi } from '../hooks/useApi'
+import { byDistance } from '../lib/offers'
 
 export default function Offers() {
   const [cat, setCat] = useState('Tous')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState('distance')
   const [noGluten, setNoGluten] = useState(false)
+  const { data: offers, error, loading } = useApi('/api/offers')
+  const { data: categories } = useApi('/api/offers/categories')
 
-  const list = offers
+  const list = (offers || [])
     .filter((o) => (cat === 'Tous' || o.category === cat) && (o.title + o.restaurant).toLowerCase().includes(q.toLowerCase()))
     .filter((o) => !noGluten || !o.allergens.includes('gluten'))
-    .sort((a, b) => (sort === 'distance' ? km(a.distance) - km(b.distance) : b.qty - a.qty))
+    .sort((a, b) => (sort === 'distance' ? byDistance(a, b) : b.qty - a.qty))
   const meals = list.reduce((s, o) => s + o.qty, 0)
 
   return (
@@ -33,22 +37,26 @@ export default function Offers() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={noGluten} onChange={(e) => setNoGluten(e.target.checked)} />Sans gluten</label>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {categories.map((c) => (
+          {(categories || ['Tous']).map((c) => (
             <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
               className={`rounded-full px-4 py-1.5 text-sm font-medium ${cat === c ? 'bg-ivory text-forest' : 'border border-ivory/25 hover:bg-ivory/10'}`}>{c}</button>
           ))}
         </div>
       </div>
 
-      <p className="mt-6 text-ivory/70" aria-live="polite"><strong className="text-sun">{list.length}</strong> offre(s), <strong className="text-sun">{meals}</strong> repas disponibles</p>
+      <ApiState loading={loading} error={error}>
+        <p className="mt-6 text-ivory/70" aria-live="polite"><strong className="text-sun">{list.length}</strong> offre(s), <strong className="text-sun">{meals}</strong> repas disponibles</p>
 
-      {list.length === 0 ? (
-        <p className="mt-10 text-xl text-ivory/70">Aucune offre ne correspond. Essayez une autre catégorie ou retirez un filtre.</p>
-      ) : (
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {list.map((o) => <OfferCard key={o.id} offer={o} />)}
-        </div>
-      )}
+        {list.length === 0 ? (
+          <p className="mt-10 text-xl text-ivory/70">
+            {offers?.length ? 'Aucune offre ne correspond. Essayez une autre catégorie ou retirez un filtre.' : "Aucune offre pour l'instant. Les restaurants publient leurs dons en fin de journée : revenez ce soir."}
+          </p>
+        ) : (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {list.map((o) => <OfferCard key={o.id} offer={o} />)}
+          </div>
+        )}
+      </ApiState>
     </main>
   )
 }

@@ -1,0 +1,30 @@
+// Villes tunisiennes et leurs coordonnées GPS (centre-ville).
+// Servent à placer un compte sur la carte quand la géolocalisation n'est pas utilisée :
+// le backend calcule les distances pour les SMS de proximité.
+export const CITIES = [
+  { name: 'Sfax', lat: 34.7406, lng: 10.7603 },
+  { name: 'Tunis', lat: 36.8065, lng: 10.1815 },
+  { name: 'Ariana', lat: 36.8625, lng: 10.1956 },
+  { name: 'Ben Arous', lat: 36.7531, lng: 10.2189 },
+  { name: 'La Manouba', lat: 36.8101, lng: 10.0956 },
+  { name: 'Sousse', lat: 35.8256, lng: 10.6084 },
+  { name: 'Monastir', lat: 35.7643, lng: 10.8113 },
+  { name: 'Mahdia', lat: 35.5047, lng: 11.0622 },
+  { name: 'Nabeul', lat: 36.4561, lng: 10.7376 },
+  { name: 'Bizerte', lat: 37.2744, lng: 9.8739 },
+  { name: 'Kairouan', lat: 35.6781, lng: 10.0963 },
+  { name: 'Gabès', lat: 33.8815, lng: 10.0982 },
+  { name: 'Gafsa', lat: 34.425, lng: 8.7842 },
+  { name: 'Médenine', lat: 33.3549, lng: 10.5055 },
+  { name: 'Djerba', lat: 33.8076, lng: 10.8451 },
+  { name: 'Kasserine', lat: 35.1676, lng: 8.8365 },
+  { name: 'Béja', lat: 36.7256, lng: 9.1817 },
+  { name: 'Jendouba', lat: 36.5011, lng: 8.7802 },
+  { name: 'Le Kef', lat: 36.1742, lng: 8.7049 },
+  { name: 'Siliana', lat: 36.0849, lng: 9.3708 },
+  { name: 'Zaghouan', lat: 36.4029, lng: 10.1429 },
+  { name: 'Sidi Bouzid', lat: 35.0382, lng: 9.4849 },
+  { name: 'Tozeur', lat: 33.9197, lng: 8.1335 },
+  { name: 'Kébili', lat: 33.7044, lng: 8.969 },
+  { name: 'Tataouine', lat: 32.9297, lng: 10.4518 },
+]

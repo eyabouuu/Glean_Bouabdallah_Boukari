@@ -1,11 +1,58 @@
 import { useState } from 'react'
+import { Send, RefreshCw } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import Card from '../../components/Card'
 import StatusBadge from '../../components/StatusBadge'
-import { smsLog } from '../../data/mockData'
+import ApiState from '../../components/ApiState'
+import { useApi } from '../../hooks/useApi'
+import { apiPost } from '../../api/client'
+
+const field = 'rounded-full border border-ivory/25 bg-forest px-4 py-2 text-sm outline-none focus:border-sun'
+const ACTIONS = {
+  reservee: 'Réservation confirmée, code envoyé.',
+  termine: 'Plus de portion : « Offre terminée » envoyé.',
+  limite: 'Limite du jour atteinte, SMS envoyé.',
+  expiree: 'Proposition expirée, SMS envoyé.',
+  aucune: 'Aucune proposition en cours pour ce numéro.',
+  stop: 'Désinscription enregistrée.',
+  aide: "Message non compris : SMS d'aide envoyé.",
+  ignore: 'Numéro inconnu ou compte inactif : rien envoyé.',
+}
+
+// Simule la réponse d'un bénéficiaire, comme si elle venait du fournisseur SMS
+function Simulator({ onDone }) {
+  const [from, setFrom] = useState('')
+  const [body, setBody] = useState('OUI')
+  const [result, setResult] = useState('')
+
+  const submit = async (e) => {
+    e.preventDefault()
+    try {
+      const r = await apiPost('/api/admin/sms/simulate', { from, body })
+      setResult(`${ACTIONS[r.action] || r.action}${r.code ? ` (${r.code})` : ''}`)
+      onDone()
+    } catch (err) {
+      setResult(err.message)
+    }
+  }
+
+  return (
+    <Card title="Simuler une réponse SMS" icon={Send} className="mt-4">
+      <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <input value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Numéro de l'expéditeur" placeholder="+216 20 123 456" className={field} />
+        <input value={body} onChange={(e) => setBody(e.target.value)} aria-label="Message" placeholder="OUI" className={`${field} w-28`} />
+        <button className="rounded-full bg-sun px-5 py-2 text-sm font-bold text-forest">Recevoir</button>
+      </form>
+      {result && <p role="status" className="mt-3 text-sm text-glean">{result}</p>}
+      <p className="mt-2 text-xs text-ivory/50">Pour la démo : sans vrai fournisseur SMS, tapez le numéro d'un bénéficiaire et « OUI » ou « STOP ».</p>
+    </Card>
+  )
+}
 
 export default function SmsLog() {
+  const { data, error, loading, reload } = useApi('/api/admin/sms?limit=200')
   const [dir, setDir] = useState('Tous')
+  const smsLog = data || []
   const shown = smsLog.filter((s) => dir === 'Tous' || s.dir === dir)
 
   return (
@@ -19,30 +66,37 @@ export default function SmsLog() {
         ))}
       </div>
 
+      <Simulator onDone={reload} />
+
       <Card title="Messages" className="mt-4"
         action={
           <div className="flex gap-2">
             {['Tous', 'envoyé', 'reçu'].map((d) => (
               <button key={d} onClick={() => setDir(d)} aria-pressed={dir === d} className={`rounded-full px-3 py-1 text-xs font-medium ${dir === d ? 'bg-ivory text-forest' : 'border border-ivory/25'}`}>{d}</button>
             ))}
+            <button onClick={reload} aria-label="Actualiser" className="rounded-full border border-ivory/25 p-1.5"><RefreshCw size={12} /></button>
           </div>
         }>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="text-ivory/60"><tr><th className="pb-2">Date</th><th>Sens</th><th>Bénéficiaire</th><th>Contenu</th><th>Statut</th></tr></thead>
-            <tbody>
-              {shown.map((s) => (
-                <tr key={s.id} className="border-t border-ivory/10">
-                  <td className="whitespace-nowrap py-3">{s.date}</td>
-                  <td><StatusBadge status={s.dir} /></td>
-                  <td>{s.who}</td>
-                  <td className="max-w-xs">{s.text}</td>
-                  <td><StatusBadge status={s.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ApiState loading={loading} error={error}>
+          {shown.length === 0 ? <p className="text-ivory/70">Aucun SMS pour l'instant.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="text-ivory/60"><tr><th className="pb-2">Date</th><th>Sens</th><th>Bénéficiaire</th><th>Contenu</th><th>Statut</th></tr></thead>
+                <tbody>
+                  {shown.map((s) => (
+                    <tr key={s.id} className="border-t border-ivory/10">
+                      <td className="whitespace-nowrap py-3">{s.date}</td>
+                      <td><StatusBadge status={s.dir} /></td>
+                      <td className="whitespace-nowrap">{s.who}</td>
+                      <td className="max-w-xs" dir="auto">{s.text}</td>
+                      <td><StatusBadge status={s.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </ApiState>
       </Card>
     </AdminLayout>
   )

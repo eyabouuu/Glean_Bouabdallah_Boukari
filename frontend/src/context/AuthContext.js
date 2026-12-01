@@ -2,11 +2,10 @@ import { createContext, useContext } from 'react'
 
 export const AuthContext = createContext(null)
 
-// Comptes de démonstration, en attendant l'API de Youssef
-export const DEMO_USERS = {
-  beneficiary: { name: 'Sami Ben Ali', role: 'beneficiary', home: '/espace' },
-  restaurant: { name: 'Pizzeria Napoli', role: 'restaurant', home: '/restaurant' },
-  admin: { name: 'Administrateur', role: 'admin', home: '/admin' },
-}
+// Le backend dit "beneficiaire", le front utilise "beneficiary" partout (routes, menus)
+export const ROLE_FROM_API = { beneficiaire: 'beneficiary', restaurant: 'restaurant', admin: 'admin' }
+
+// Page d'accueil de chaque espace
+export const HOME_BY_ROLE = { beneficiary: '/espace', restaurant: '/restaurant', admin: '/admin' }
 
 export const useAuth = () => useContext(AuthContext)

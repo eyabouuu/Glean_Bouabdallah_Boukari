@@ -1,30 +1,58 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Clock, MapPin, AlertTriangle, Store, Lock } from 'lucide-react'
-import { offers, km, beneficiary } from '../data/mockData'
 import { useAuth } from '../context/AuthContext'
+import { useApi } from '../hooks/useApi'
+import { apiPost } from '../api/client'
+import { offerImage, byDistance } from '../lib/offers'
 import Photo from '../components/Photo'
 import Card from '../components/Card'
 import OfferCard from '../components/OfferCard'
+import ApiState from '../components/ApiState'
 
 export default function OfferDetail() {
   const { id } = useParams()
-  const offer = offers.find((o) => o.id === Number(id))
   const { user } = useAuth()
-  const [code, setCode] = useState(null)
-  const [qty, setQty] = useState(offer?.qty ?? 0)
+  const isBen = user?.role === 'beneficiary'
+  const { data: offer, error, loading, setData } = useApi(`/api/offers/${id}`)
+  const { data: all } = useApi('/api/offers')
+  const { data: me } = useApi(isBen ? '/api/me' : null)
+  // Code et erreur rangés par offre : en passant à une autre offre, on repart de zéro
+  const [codes, setCodes] = useState({})
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const code = codes[id]
+  const claimError = errors[id]
+  const setClaimError = (msg) => setErrors((e) => ({ ...e, [id]: msg }))
+  const setCode = (c) => setCodes((all) => ({ ...all, [id]: c }))
 
-  if (!offer) {
-    return <main className="px-6 pt-32"><p>Offre introuvable. <Link to="/offres" className="text-sun underline">Retour aux offres</Link></p></main>
+  if (error || loading) {
+    return (
+      <main className="mx-auto max-w-6xl px-5 pb-24 pt-32 sm:px-10">
+        <ApiState loading={loading} error={error} />
+        <Link to="/offres" className="mt-4 inline-block text-sun underline">Retour aux offres</Link>
+      </main>
+    )
   }
 
+  const qty = offer.qty
+  const open = offer.status === 'ouverte' && qty > 0
   const pct = Math.round((qty / offer.total) * 100)
-  const others = offers.filter((o) => o.id !== offer.id).sort((a, b) => km(a.distance) - km(b.distance)).slice(0, 3)
+  const others = (all || []).filter((o) => o.id !== offer.id).sort(byDistance).slice(0, 3)
 
-  const claim = () => {
-    if (qty < 1 || code) return
-    setQty(qty - 1)
-    setCode('GL-' + Math.floor(1000 + Math.random() * 9000))
+  const claim = async () => {
+    if (!open || code || busy) return
+    setBusy(true)
+    setClaimError('')
+    try {
+      const r = await apiPost('/api/me/reservations', { offerId: offer.id })
+      setCode(r.code)
+      setData((o) => ({ ...o, qty: r.qtyLeft, status: r.qtyLeft === 0 ? 'ecoulee' : o.status }))
+    } catch (err) {
+      setClaimError(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -32,19 +60,19 @@ export default function OfferDetail() {
       <Link to="/offres" className="text-sm text-ivory/60 hover:text-ivory">Retour aux offres</Link>
 
       <div className="mt-4 grid gap-8 lg:grid-cols-2">
-        <Photo src={offer.img} alt={offer.title} className="aspect-[4/5] rounded-2xl" />
+        <Photo src={offerImage(offer)} alt={offer.title} className="aspect-[4/5] rounded-2xl" />
 
         <div className="space-y-4">
           <div>
             <p className="text-ivory/70">{offer.restaurant} · {offer.category}</p>
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">{offer.title}</h1>
-            <p className="mt-3 text-lg text-ivory/80">{offer.desc}</p>
+            {offer.desc && <p className="mt-3 text-lg text-ivory/80">{offer.desc}</p>}
           </div>
 
           <Card title="Retrait">
             <p className="flex items-center gap-2"><Clock size={18} className="text-sun" />Créneau : {offer.slot}</p>
-            <p className="mt-2 flex items-center gap-2"><MapPin size={18} className="text-sun" />À {offer.distance} de vous</p>
-            <p className="mt-2 flex items-center gap-2"><Store size={18} className="text-sun" />{offer.restaurant}</p>
+            {offer.distance && <p className="mt-2 flex items-center gap-2"><MapPin size={18} className="text-sun" />À {offer.distance} de vous</p>}
+            <p className="mt-2 flex items-center gap-2"><Store size={18} className="text-sun" />{offer.restaurant}{offer.address ? ` · ${offer.address}, ${offer.city}` : ''}</p>
           </Card>
 
           <Card title="Allergènes" icon={AlertTriangle}>
@@ -62,14 +90,21 @@ export default function OfferDetail() {
                 <div className="rounded-xl bg-ivory p-5 text-forest">
                   <p className="font-medium">Repas réservé. Montrez ce code au restaurant :</p>
                   <p className="font-display text-5xl font-extrabold tracking-widest">{code}</p>
-                  <p className="mt-1 text-sm text-forest/70">Code à usage unique, valable pendant le créneau. Retrouvez-le dans « Mes réservations ».</p>
+                  <p className="mt-1 text-sm text-forest/70">Code à usage unique, valable pendant le créneau. Retrouvez-le dans « <Link to="/mes-reservations" className="underline">Mes réservations</Link> ».</p>
                 </div>
-              ) : qty < 1 ? (
-                <p className="font-bold text-sun">Offre terminée : tous les repas sont partis.</p>
-              ) : user?.role === 'beneficiary' ? (
+              ) : !open ? (
+                <p className="font-bold text-sun">
+                  {offer.status === 'ecoulee' || qty < 1 ? 'Offre terminée : tous les repas sont partis.'
+                    : offer.status === 'retiree' ? 'Cette offre a été retirée par le restaurant.'
+                      : 'Le créneau de retrait de cette offre est terminé.'}
+                </p>
+              ) : isBen ? (
                 <>
-                  <button onClick={claim} className="rounded-full bg-sun px-8 py-4 font-bold text-forest">Réclamer un repas</button>
-                  <p className="mt-2 text-sm text-ivory/60">Limite : {beneficiary.dailyLimit} réservations par jour. Don gratuit, sans contrepartie.</p>
+                  <button onClick={claim} disabled={busy} className="rounded-full bg-sun px-8 py-4 font-bold text-forest disabled:opacity-60">{busy ? 'Réservation…' : 'Réclamer un repas'}</button>
+                  {claimError && <p role="alert" className="mt-3 font-medium text-sun">{claimError}</p>}
+                  <p className="mt-2 text-sm text-ivory/60">
+                    Limite : {me?.dailyLimit ?? 2} réservations par jour{me ? ` (${me.todayCount} aujourd'hui)` : ''}. Don gratuit, sans contrepartie.
+                  </p>
                 </>
               ) : user ? (
                 <p className="text-ivory/70">Seuls les bénéficiaires validés peuvent réclamer un repas.</p>
@@ -98,8 +133,12 @@ export default function OfferDetail() {
         </div>
       </div>
 
-      <h2 className="mt-16 font-display text-3xl font-extrabold">Autres offres près de vous</h2>
-      <div className="mt-6 grid gap-6 sm:grid-cols-3">{others.map((o) => <OfferCard key={o.id} offer={o} compact />)}</div>
+      {others.length > 0 && (
+        <>
+          <h2 className="mt-16 font-display text-3xl font-extrabold">Autres offres près de vous</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-3">{others.map((o) => <OfferCard key={o.id} offer={o} compact />)}</div>
+        </>
+      )}
     </main>
   )
 }

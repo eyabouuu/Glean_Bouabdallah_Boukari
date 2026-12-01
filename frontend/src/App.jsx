@@ -20,6 +20,7 @@ import AdminDashboard from './pages/admin/Dashboard'
 import Validations from './pages/admin/Validations'
 import Users from './pages/admin/Users'
 import SmsLog from './pages/admin/SmsLog'
+import AdminOffers from './pages/admin/Offers'
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/admin/validations" element={admin(<Validations />)} />
         <Route path="/admin/utilisateurs" element={admin(<Users />)} />
         <Route path="/admin/sms" element={admin(<SmsLog />)} />
+        <Route path="/admin/offres" element={admin(<AdminOffers />)} />
       </Routes>
     </>
   )

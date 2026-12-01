@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, Navigation, ArrowRight, Wifi } from 'lucide-react'
+// Les photos du mock servent uniquement de décor pour l'animation d'accueil
 import { IMG, offers } from '../data/mockData'
+import { useApi } from '../hooks/useApi'
+import { offerImage } from '../lib/offers'
 import { useSectionProgress, clamp, ease } from '../hooks/useScroll'
 
 /* ---------- petits composants ---------- */
@@ -226,21 +229,31 @@ function Gallery() {
   const track = useRef(null)
   const p = useSectionProgress(ref)
   const [max, setMax] = useState(0)
+  // Les vraies offres du moment (les 6 plus proches)
+  const { data } = useApi('/api/offers')
+  const live = (data || []).slice(0, 6)
   useEffect(() => {
     const m = () => setMax(Math.max(0, track.current.scrollWidth - window.innerWidth))
     m()
     window.addEventListener('resize', m)
     return () => window.removeEventListener('resize', m)
-  }, [])
+  }, [live.length])
 
   return (
     <section ref={ref} className="relative h-[350vh]">
       <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
         <h2 className="px-6 font-display text-4xl font-extrabold sm:px-10 sm:text-6xl">Ce soir, près de chez vous</h2>
         <div ref={track} className="mt-8 flex w-max gap-6 px-6 sm:px-10" style={{ transform: `translate3d(${-p * max}px, 0, 0)` }}>
-          {offers.slice(0, 6).map((o) => (
+          {live.length === 0 && (
+            <Link to="/offres" className="relative flex h-[52vh] w-[72vw] shrink-0 flex-col justify-end overflow-hidden rounded-[2rem] bg-moss p-8 sm:w-[30vw]">
+              <p className="font-display text-3xl font-semibold leading-snug">Les dons du soir apparaissent ici</p>
+              <p className="mt-2 text-ivory/70">Les restaurants publient leurs invendus en fin de journée.</p>
+              <span className="mt-4 flex items-center gap-2 text-sun">Voir les offres <ArrowRight size={16} /></span>
+            </Link>
+          )}
+          {live.map((o) => (
             <Link key={o.id} to={`/offres/${o.id}`} className="group relative block h-[52vh] w-[72vw] shrink-0 overflow-hidden rounded-[2rem] bg-moss sm:w-[30vw]">
-              <img src={o.img} alt={o.title} loading="lazy" onError={(ev) => (ev.currentTarget.style.opacity = 0)}
+              <img src={offerImage(o)} alt={o.title} loading="lazy" onError={(ev) => (ev.currentTarget.style.opacity = 0)}
                 className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110" />
               <div className="absolute inset-0 bg-gradient-to-t from-forest via-transparent to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6">

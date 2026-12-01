@@ -1,6 +1,7 @@
 import { LayoutDashboard, PlusCircle, ScanLine, Users, Award } from 'lucide-react'
 import SpaceLayout from './SpaceLayout'
-import { restaurantStats as s, levelInfo } from '../data/mockData'
+import { useAuth } from '../context/AuthContext'
+import { useApi } from '../hooks/useApi'
 
 const items = [
   { to: '/restaurant', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
@@ -11,9 +12,11 @@ const items = [
 ]
 
 export default function RestaurantLayout({ children }) {
-  const { cur } = levelInfo(s.points)
+  const { user } = useAuth()
+  const { data } = useApi('/api/restaurant/points')
+  const level = data?.level?.cur?.name
   return (
-    <SpaceLayout title={s.name} subtitle="Espace restaurateur" badge={`Niveau ${cur.name}`} items={items}>
+    <SpaceLayout title={user?.name} subtitle="Espace restaurateur" badge={level ? `Niveau ${level}` : null} items={items}>
       {children}
     </SpaceLayout>
   )

@@ -1,6 +1,6 @@
 import { LayoutDashboard, Ticket, MessageCircle, UserRound, Utensils } from 'lucide-react'
 import SpaceLayout from './SpaceLayout'
-import { beneficiary as b } from '../data/mockData'
+import { useAuth } from '../context/AuthContext'
 
 const items = [
   { to: '/espace', label: "Vue d'ensemble", icon: LayoutDashboard, end: true },
@@ -11,8 +11,10 @@ const items = [
 ]
 
 export default function BeneficiaryLayout({ children }) {
+  const { user } = useAuth()
+  // Seuls les comptes validés peuvent se connecter : le badge est toujours "validé"
   return (
-    <SpaceLayout title={b.name} subtitle="Espace bénéficiaire" badge={b.validated ? 'Compte validé' : 'En attente de validation'} items={items}>
+    <SpaceLayout title={user?.name} subtitle="Espace bénéficiaire" badge="Compte validé" items={items}>
       {children}
     </SpaceLayout>
   )
