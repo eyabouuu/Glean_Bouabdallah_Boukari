@@ -23,7 +23,8 @@ export function toOffer(row, base = '') {
     restaurant: row.restaurant_name,
     restaurantId: row.restaurant_id,
     category: row.category,
-    qty: row.portions_left,
+    qty: row.portions_left,                 // libres : réservables sur le site
+    held: row.portions_held ?? 0,           // mis de côté pour une proposition SMS (30 min)
     total: row.portions_total,
     slot: slot(row.pickup_start, row.pickup_end),
     pickupStart: row.pickup_start,
@@ -60,7 +61,7 @@ export async function withdrawOffer(offerId, restaurantId = null) {
   try {
     await client.query('BEGIN')
     const { rows } = await client.query(
-      `UPDATE offers o SET status = 'retiree'
+      `UPDATE offers o SET status = 'retiree', portions_left = o.portions_left + o.portions_held, portions_held = 0
          FROM restaurants r
         WHERE o.id = $1 AND r.user_id = o.restaurant_id
           AND ($2::int IS NULL OR o.restaurant_id = $2)
@@ -98,9 +99,8 @@ export async function withdrawOffer(offerId, restaurantId = null) {
     client.release()
   }
 
-  // Après la transaction : prévenir ceux qui avaient un code de retrait
-  const confirmed = cancelled.filter((r) => r.old_status === 'confirmee')
-  for (const r of confirmed) {
+  // Après la transaction : prévenir ceux qui avaient un code ET ceux à qui un repas était proposé par SMS
+  for (const r of cancelled) {
     const { rows } = await pool.query(
       `SELECT u.phone, b.lang FROM users u JOIN beneficiaries b ON b.user_id = u.id WHERE u.id = $1`,
       [r.beneficiary_id]
@@ -111,5 +111,5 @@ export async function withdrawOffer(offerId, restaurantId = null) {
       userId: r.beneficiary_id, offerId, reservationId: r.id,
     })
   }
-  return { id: offer.id, status: 'retiree', cancelled: cancelled.length, notified: confirmed.length }
+  return { id: offer.id, status: 'retiree', cancelled: cancelled.length, notified: cancelled.length }
 }

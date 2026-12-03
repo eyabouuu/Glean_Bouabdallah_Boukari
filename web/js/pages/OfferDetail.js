@@ -16,7 +16,12 @@ async function detail([, id]) {
 
   const action = () => {
     const open = o.status === 'ouverte' && o.qty > 0
+    // Plus rien de libre, mais des repas attendent la réponse d'un SMS : ils peuvent revenir en ligne
+    const waiting = o.status === 'ouverte' && o.qty < 1 && o.held > 0
     if (code) return `<div class="code"><p>Repas réservé. Montrez ce code au restaurant :</p><b>${esc(code)}</b><small>Code à usage unique, valable pendant le créneau. Retrouvez-le dans « <a href="#/mes-reservations" style="text-decoration:underline">Mes réservations</a> ».</small></div>`
+    if (waiting) {
+      return `<p class="sun"><b>Tous les repas restants sont en cours de proposition par SMS.</b></p><p class="muted"><small>Un repas refusé ou sans réponse sous 30 min est remis en ligne : revenez dans quelques minutes.</small></p>`
+    }
     if (!open) {
       return `<p class="sun"><b>${o.status === 'ecoulee' || o.qty < 1 ? 'Offre terminée : tous les repas sont partis.'
         : o.status === 'retiree' ? 'Cette offre a été retirée par le restaurant.' : 'Le créneau de retrait de cette offre est terminé.'}</b></p>`
@@ -43,7 +48,7 @@ async function detail([, id]) {
     ${others.length ? `<h2 class="display" style="font-size:2rem;margin:60px 0 20px">Autres offres près de vous</h2><div class="grid">${others.map((x) => offerCard(x, true)).join('')}</div>` : ''}</main>`
 
   const draw = () => {
-    $('#qty').innerHTML = `${Number(o.qty)} <small style="font-size:1.1rem;opacity:.7;font-weight:600">repas restants sur ${Number(o.total)}</small>`
+    $('#qty').innerHTML = `${Number(o.qty)} <small style="font-size:1.1rem;opacity:.7;font-weight:600">repas restants sur ${Number(o.total)}</small>${o.held > 0 ? `<br><small class="muted" style="font-size:.95rem;font-weight:600">+ ${Number(o.held)} en cours de proposition par SMS</small>` : ''}`
     $('#fill').innerHTML = progress(pctOf(o.qty, o.total))
     $('#act').innerHTML = action()
     const c = $('#claim')
@@ -54,7 +59,8 @@ async function detail([, id]) {
           const r = await api.post('/api/me/reservations', { offerId: o.id })
           code = r.code
           o.qty = r.qtyLeft
-          if (r.qtyLeft === 0) o.status = 'ecoulee'
+          o.held = r.held ?? o.held
+          if (r.qtyLeft === 0 && !o.held) o.status = 'ecoulee'
         } catch (err) {
           claimError = err.message
         }

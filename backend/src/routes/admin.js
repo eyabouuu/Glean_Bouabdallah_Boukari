@@ -123,6 +123,7 @@ router.get('/stats', async (req, res) => {
          (SELECT COUNT(*)::int FROM users WHERE role = 'restaurant' AND status = 'en_attente') AS pending_resto,
          (SELECT COUNT(*)::int FROM offers WHERE status = 'ouverte' AND pickup_end > NOW()) AS open_offers,
          (SELECT COALESCE(SUM(portions_left), 0)::int FROM offers WHERE status = 'ouverte' AND pickup_end > NOW()) AS open_portions,
+         (SELECT COALESCE(SUM(portions_held), 0)::int FROM offers WHERE status = 'ouverte' AND pickup_end > NOW()) AS held_portions,
          (SELECT COUNT(*)::int FROM reservations WHERE status = 'confirmee') AS to_pickup,
          -- Entonnoir SMS : propositions envoyées -> OUI reçus -> codes envoyés ; à côté : expirées et STOP
          (SELECT COUNT(*)::int FROM sms_log WHERE kind = 'proposition') AS sms_proposals,
@@ -172,6 +173,7 @@ router.get('/stats', async (req, res) => {
     pendingRestaurants: s.pending_resto,
     openOffers: s.open_offers,
     openPortions: s.open_portions,
+    heldPortions: s.held_portions,
     toPickup: s.to_pickup,
     week,
     sms: {

@@ -12,6 +12,7 @@ import pool from '../src/db.js'
 import { UPLOAD_DIR } from '../src/upload.js'
 import { reserve, verifyPickup } from '../src/services/reservations.js'
 import { addPoints } from '../src/services/points.js'
+import { holdPortion } from '../src/services/stock.js'
 import { handleIncomingSms } from '../src/services/smsFlow.js'
 import { msg } from '../src/services/messages.js'
 
@@ -117,6 +118,7 @@ async function seed() {
   const { rows: pizzaRows } = await pool.query(
     `SELECT o.*, r.name AS restaurant FROM offers o JOIN restaurants r ON r.user_id = o.restaurant_id WHERE o.id = $1`, [pizzas])
   for (const [id, phone, lang] of [[sami, '+21698000001', 'fr'], [amel, '+21698000002', 'ar'], [nizar, '+21698000003', 'fr']]) {
+    await holdPortion(pool, pizzas)   // 1 pizza mise de côté pour chaque proposition (comme proposeNext)
     const { rows } = await pool.query(
       `INSERT INTO reservations (offer_id, beneficiary_id, canal, status, expires_at)
        VALUES ($1, $2, 'sms', 'en_attente', NOW() + interval '30 minutes') RETURNING id`, [pizzas, id])

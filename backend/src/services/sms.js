@@ -63,12 +63,23 @@ async function sendWithTwilio(to, body) {
   if (!res.ok) throw new Error(`Twilio a répondu ${res.status}`)
 }
 
+// Comptes créés par seed-demo.js et smoke-test.js (emails @glean-demo.local / @glean-test.local)
+async function isFakeAccount(userId) {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM users WHERE id = $1 AND (email LIKE '%@glean-demo.local' OR email LIKE '%@glean-test.local')`,
+    [userId]
+  )
+  return rows.length > 0
+}
+
 // Envoie un SMS et l'écrit dans le journal. Ne lance jamais d'erreur :
 // un SMS raté est noté "echec" dans le journal, il ne doit pas casser une réservation.
 export async function sendSms({ phone, body, kind, userId = null, offerId = null, reservationId = null }) {
   let status = 'livre'
   try {
-    const p = provider()
+    let p = provider()
+    // Garde-fou : les comptes de démo / de test n'ont pas de vrais numéros -> jamais de vrai SMS
+    if (p !== 'simulation' && userId && (await isFakeAccount(userId))) p = 'simulation'
     if (p === 'android') await sendWithAndroid(phone, body)
     else if (p === 'twilio') await sendWithTwilio(phone, body)
     else console.log(`[SMS simulé -> ${phone}] ${body}`)

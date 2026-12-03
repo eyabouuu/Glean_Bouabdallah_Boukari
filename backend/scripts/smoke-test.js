@@ -9,7 +9,7 @@ import app from '../src/app.js'
 import pool from '../src/db.js'
 import sharp from 'sharp'
 import { UPLOAD_DIR, OFFER_PHOTO_DIR } from '../src/upload.js'
-import { runScheduledTasks } from '../src/services/smsFlow.js'
+import { runScheduledTasks, handleIncomingSms } from '../src/services/smsFlow.js'
 import { sendSms } from '../src/services/sms.js'
 import http from 'node:http'
 import crypto from 'node:crypto'
@@ -20,6 +20,9 @@ process.env.SMS_PROVIDER = 'simulation'
 process.env.SMS_WEBHOOK_SECRET ||= 'test-secret'
 const DOMAIN = '@glean-test.local'
 const PHONES = ['+21699000001', '+21699000002']
+// Bénéficiaires SMS de la section 14, du plus proche au plus loin du restaurant
+const NEAR = ['+21699000011', '+21699000012', '+21699000013', '+21699000014']
+const ALL_PHONES = [...PHONES, ...NEAR]
 const PASSWORD = 'motdepasse-test-123'
 
 let base
@@ -53,7 +56,7 @@ async function cleanup() {
     [`%${DOMAIN}`]
   )
   for (const p of photos) await unlink(path.join(OFFER_PHOTO_DIR, p.photo_path)).catch(() => {})
-  await pool.query('DELETE FROM sms_log WHERE phone = ANY($1)', [PHONES])
+  await pool.query('DELETE FROM sms_log WHERE phone = ANY($1)', [ALL_PHONES])
   await pool.query('DELETE FROM users WHERE email LIKE $1', [`%${DOMAIN}`])
 }
 
@@ -123,7 +126,8 @@ async function main() {
     } })
     check(pub.status === 201, 'offre publiée', pub.data)
     check(pub.data.notified === 2, '2 bénéficiaires proches prévenus par SMS', pub.data)
-    check(pub.data.offer.allergens.length === 2 && pub.data.offer.qty === 2, 'allergènes et stock enregistrés')
+    check(pub.data.offer.allergens.length === 2 && pub.data.offer.total === 2, 'allergènes et stock enregistrés')
+    check(pub.data.offer.qty === 0 && pub.data.offer.held === 2, '2 repas mis de côté pour les 2 SMS (0 libre sur le site)', pub.data.offer)
     const offerId = pub.data.offer.id
 
     const list = await api('GET', '/api/offers?category=Pizzeria&lat=0&lng=0')
@@ -187,22 +191,20 @@ async function main() {
     const reuse = await api('POST', '/api/restaurant/pickups/verify', { token: resto, json: { code: resa1.data.code } })
     check(reuse.status === 404, 'le même code ne marche pas deux fois')
 
-    console.log('\n8. Relance SMS à 30 min puis expiration')
+    console.log('\n8. 30 min sans réponse : la proposition expire, le repas est libéré')
     const pending = await pool.query(
       `SELECT id FROM reservations WHERE offer_id = $1 AND status = 'en_attente'`, [pub3.data.offer.id]
     )
-    check(pending.rowCount === 1, 'Amel a une proposition en attente')
+    check(pending.rowCount === 1, 'Amel a une proposition en attente (1 repas mis de côté pour elle)')
+    let o3 = (await api('GET', `/api/offers/${pub3.data.offer.id}`)).data
+    check(o3.qty === 4 && o3.held === 1, 'stock : 4 libres + 1 de côté', o3)
     const pid = pending.rows[0].id
     await pool.query(`UPDATE reservations SET expires_at = NOW() - interval '1 minute' WHERE id = $1`, [pid])
     await runScheduledTasks()
-    let p = (await pool.query('SELECT status, reminder_sent_at, expires_at FROM reservations WHERE id = $1', [pid])).rows[0]
-    check(p.status === 'en_attente' && p.reminder_sent_at && new Date(p.expires_at) > new Date(), 'relance envoyée, 30 min de plus')
-    const relance = await pool.query(`SELECT body FROM sms_log WHERE reservation_id = $1 AND kind = 'relance'`, [pid])
-    check(relance.rowCount === 1 && relance.rows[0].body.includes('غلين'), 'relance écrite en arabe pour Amel')
-    await pool.query(`UPDATE reservations SET expires_at = NOW() - interval '1 minute' WHERE id = $1`, [pid])
-    await runScheduledTasks()
-    p = (await pool.query('SELECT status FROM reservations WHERE id = $1', [pid])).rows[0]
-    check(p.status === 'expiree', 'pas de réponse après la relance -> expirée')
+    const p = (await pool.query('SELECT status FROM reservations WHERE id = $1', [pid])).rows[0]
+    check(p.status === 'expiree', 'pas de réponse -> proposition expirée')
+    o3 = (await api('GET', `/api/offers/${pub3.data.offer.id}`)).data
+    check(o3.qty === 5 && o3.held === 0, 'personne d\'autre à prévenir -> le repas revient sur le site', o3)
 
     console.log('\n9. STOP')
     const stop = await api('POST', `/api/sms/incoming?key=${process.env.SMS_WEBHOOK_SECRET}`, { json: { from: PHONES[1], body: 'STOP' } })
@@ -314,6 +316,92 @@ async function main() {
       }
       process.env.SMS_PROVIDER = 'simulation'
     }
+
+    console.log('\n14. Règle SMS : 1 SMS par repas, NON / 30 min -> suivant, course site contre SMS')
+    // 4 bénéficiaires SMS à 220 m, 330 m, 440 m, 550 m du restaurant + 2 bénéficiaires "site" sans SMS
+    const hash = await bcrypt.hash(PASSWORD, 4)
+    const mk = async (name, phone, lat, consent) => {
+      const { rows } = await pool.query(
+        `INSERT INTO users (role, email, phone, password_hash, address, city, latitude, longitude, status)
+         VALUES ('beneficiaire', $1, $2, $3, 'Test', 'Testville', $4, 0, 'actif') RETURNING id`,
+        [`${name}${DOMAIN}`, phone, hash, lat])
+      await pool.query(
+        `INSERT INTO beneficiaries (user_id, first_name, last_name, birth_date, cin, proof_type, proof_path, proof_name, proof_mime, sms_consent)
+         VALUES ($1, $2, 'Test', '2000-01-01', $3, 'cin', 'aucun-fichier.pdf', 'x.pdf', 'application/pdf', $4)`,
+        [rows[0].id, name, String(99100000 + rows[0].id).slice(-8), consent])
+      return rows[0].id
+    }
+    const near = []
+    for (let i = 0; i < 4; i++) near.push(await mk(`sms${i + 1}`, NEAR[i], 0.002 + i * 0.001, true))
+    await mk('web1', null, 0.01, false)
+    await mk('web2', null, 0.01, false)
+    const web1 = await login('web1')
+    const web2 = await login('web2')
+    const smsFrom = (i, text) => handleIncomingSms(NEAR[i], text)
+    const statusOf = async (offerId, userId) => (await pool.query(
+      'SELECT status FROM reservations WHERE offer_id = $1 AND beneficiary_id = $2 ORDER BY id DESC LIMIT 1', [offerId, userId])).rows[0]?.status
+    const publish = async (title, portions) => (await api('POST', '/api/restaurant/offers', { token: resto, json: {
+      title, category: 'Plats chauds', portions, pickupStart: inMinutes(0), pickupEnd: inMinutes(120) } })).data
+
+    // A. VOTRE SCÉNARIO : 2 plats, 2 SMS ; 2 clients du site commandent pendant l'attente ; puis les 2 OUI
+    const A = await publish('Couscous (scénario course)', 2)
+    check(A.notified === 2 && A.offer.qty === 0 && A.offer.held === 2, '2 plats -> 2 SMS aux 2 plus proches, 2 plats mis de côté', A)
+    check(await statusOf(A.offer.id, near[0]) === 'en_attente' && await statusOf(A.offer.id, near[1]) === 'en_attente', 'les 2 plus proches (220 m, 330 m) sont sollicités')
+    const online = await Promise.all([web1, web2].map((t) => api('POST', '/api/me/reservations', { token: t, json: { offerId: A.offer.id } })))
+    check(online.every((r) => r.status === 409 && r.data.code === 'en_cours'), `les 2 commandes du site sont refusées : « ${online[0].data.error} »`, online.map((r) => r.data))
+    const yesBoth = await Promise.all([smsFrom(0, 'OUI'), smsFrom(1, 'oui')])
+    check(yesBoth.every((r) => r.action === 'reservee' && /^GL-\d{4}$/.test(r.code)), 'les 2 OUI arrivés en même temps sont servis (code reçu)', yesBoth)
+    const offA = (await api('GET', `/api/offers/${A.offer.id}`)).data
+    check(offA.qty === 0 && offA.held === 0 && offA.status === 'ecoulee', 'offre écoulée, aucun plat vendu deux fois', offA)
+
+    // B. NON -> suivant ; 30 min -> suivant ; plus personne -> le plat revient sur le site
+    const B = await publish('Lablabi (cascade)', 1)
+    check(B.notified === 1 && await statusOf(B.offer.id, near[0]) === 'en_attente', '1 plat -> 1 seul SMS, au plus proche')
+    const no = await smsFrom(0, 'Non')
+    check(no.action === 'refus' && await statusOf(B.offer.id, near[0]) === 'annulee', 'il répond NON')
+    check(await statusOf(B.offer.id, near[1]) === 'en_attente', '-> le plat est proposé au suivant (330 m)')
+    const smsToNext = await pool.query(`SELECT 1 FROM sms_log WHERE phone = $1 AND offer_id = $2 AND kind = 'proposition'`, [NEAR[1], B.offer.id])
+    check(smsToNext.rowCount === 1, 'le suivant a bien reçu son SMS')
+    const late = async () => {
+      await pool.query(`UPDATE reservations SET expires_at = NOW() - interval '1 minute' WHERE offer_id = $1 AND status = 'en_attente'`, [B.offer.id])
+      return runScheduledTasks()
+    }
+    await late()
+    check(await statusOf(B.offer.id, near[1]) === 'expiree' && await statusOf(B.offer.id, near[2]) === 'en_attente', '30 min sans réponse -> expiré, proposé au suivant (440 m)')
+    const tooLate = await smsFrom(1, 'OUI')
+    check(tooLate.action === 'aucune', 'son OUI arrivé trop tard ne prend rien', tooLate)
+    // web1 essaie pendant la cascade : le plat est de côté pour quelqu'un d'autre
+    const during = await api('POST', '/api/me/reservations', { token: web1, json: { offerId: B.offer.id } })
+    check(during.status === 409 && during.data.code === 'en_cours', 'pendant la cascade, le site ne peut pas le prendre')
+    await late()
+    check(await statusOf(B.offer.id, near[3]) === 'en_attente', 'encore 30 min -> proposé au dernier (550 m)')
+    await late()
+    const offB = (await api('GET', `/api/offers/${B.offer.id}`)).data
+    check(offB.qty === 1 && offB.held === 0, 'plus personne à prévenir -> le plat est libre sur le site', offB)
+    const webB = await api('POST', '/api/me/reservations', { token: web1, json: { offerId: B.offer.id } })
+    check(webB.status === 201, 'un client du site le réserve')
+
+    // C. Il annule la proposition depuis le site -> suivant ; puis l'offre est retirée
+    const C = await publish('Brik (annulation)', 1)
+    check(await statusOf(C.offer.id, near[0]) === 'en_attente', 'nouvelle offre : le plus proche est de nouveau sollicité (1 repas aujourd’hui, limite 2)')
+    const s1 = await login('sms1')
+    const myC = (await api('GET', '/api/me/reservations', { token: s1 })).data.find((r) => r.offerId === C.offer.id)
+    const cancelC = await api('DELETE', `/api/me/reservations/${myC.id}`, { token: s1 })
+    check(cancelC.status === 200 && cancelC.data.released === 'hold', 'il annule depuis le site')
+    check(await statusOf(C.offer.id, near[1]) === 'en_attente', '-> le plat est proposé au suivant')
+    const wC = await api('PATCH', `/api/admin/offers/${C.offer.id}/withdraw`, { token: admin })
+    check(wC.status === 200 && wC.data.notified === 1, 'offre retirée : la personne qui avait le SMS est prévenue', wC.data)
+    const offC = (await pool.query('SELECT portions_held FROM offers WHERE id = $1', [C.offer.id])).rows[0]
+    check(offC.portions_held === 0 && await statusOf(C.offer.id, near[1]) === 'annulee', 'plus rien de mis de côté')
+
+    // Cohérence : pour chaque offre, "mis de côté" = nombre de propositions en attente
+    const { rows: incoherent } = await pool.query(
+      `SELECT o.id, o.portions_held, (SELECT COUNT(*)::int FROM reservations r WHERE r.offer_id = o.id AND r.status = 'en_attente') AS pending
+         FROM offers o JOIN users u ON u.id = o.restaurant_id
+        WHERE u.email LIKE $1 AND o.status = 'ouverte'
+          AND o.portions_held <> (SELECT COUNT(*) FROM reservations r WHERE r.offer_id = o.id AND r.status = 'en_attente')`,
+      [`%${DOMAIN}`])
+    check(incoherent.length === 0, 'stock cohérent : repas mis de côté = propositions en attente', incoherent)
 
     console.log(`\n✅ ${passed} vérifications réussies`)
   } finally {

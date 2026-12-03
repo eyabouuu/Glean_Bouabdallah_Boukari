@@ -195,7 +195,7 @@ router.get('/stats', async (req, res) => {
       `SELECT
          (SELECT COUNT(*)::int FROM reservations r JOIN offers o ON o.id = r.offer_id
            WHERE o.restaurant_id = $1 AND r.status = 'retiree') AS meals,
-         (SELECT COALESCE(SUM(portions_total - portions_left), 0)::int FROM offers
+         (SELECT COALESCE(SUM(portions_total - portions_left - portions_held), 0)::int FROM offers
            WHERE restaurant_id = $1 AND status <> 'retiree') AS given,
          (SELECT COALESCE(SUM(portions_total), 0)::int FROM offers
            WHERE restaurant_id = $1 AND status <> 'retiree') AS offered,
@@ -204,7 +204,7 @@ router.get('/stats', async (req, res) => {
     ),
     weekMeals(id),
     pool.query(
-      `SELECT id, title, portions_total, portions_left, status FROM offers
+      `SELECT id, title, portions_total, portions_left, portions_held, status FROM offers
         WHERE restaurant_id = $1 ORDER BY created_at DESC LIMIT 5`,
       [id]
     ),
@@ -220,7 +220,7 @@ router.get('/stats', async (req, res) => {
     forecastTomorrow: Math.round(week.reduce((s, x) => s + x.v, 0) / 7),
     week,
     recent: recent.map((o) => ({
-      id: o.id, title: o.title, qty: o.portions_total, left: o.portions_left, status: OFFER_LABELS[o.status],
+      id: o.id, title: o.title, qty: o.portions_total, left: o.portions_left, held: o.portions_held, status: OFFER_LABELS[o.status],
     })),
   })
 })

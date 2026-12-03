@@ -99,6 +99,19 @@ CREATE TABLE IF NOT EXISTS offers (
   CHECK (pickup_end > pickup_start)
 );
 
+-- Portions MISES DE CÔTÉ pour une proposition SMS en attente de réponse (30 min max).
+-- Le stock d'une offre se lit ainsi :
+--   portions_left  = libres (réservables sur le site)
+--   portions_held  = mises de côté pour un bénéficiaire prévenu par SMS
+--   le reste       = réservées (confirmées ou retirées)
+ALTER TABLE offers ADD COLUMN IF NOT EXISTS portions_held INTEGER NOT NULL DEFAULT 0;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'offers_stock_check') THEN
+    ALTER TABLE offers ADD CONSTRAINT offers_stock_check
+      CHECK (portions_held >= 0 AND portions_left + portions_held <= portions_total);
+  END IF;
+END $$;
+
 CREATE INDEX IF NOT EXISTS offers_status_idx     ON offers (status);
 CREATE INDEX IF NOT EXISTS offers_restaurant_idx ON offers (restaurant_id);
 

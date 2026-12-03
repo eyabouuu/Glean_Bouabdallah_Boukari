@@ -49,7 +49,7 @@ async function restoDashboard() {
     <div class="cols-2" style="margin-top:16px">
       ${card('Repas retirés, 7 derniers jours', barChart(s.week), { action: `<span class="muted small">Total : <b>${s.week.reduce((t, w) => t + w.v, 0)}</b></span>` })}
       ${card('Mes derniers dons', s.recent.length ? `<ul class="list">${s.recent.map((r) => `<li class="between" style="align-items:center">
-          <div><a href="#/offres/${Number(r.id)}" style="font-weight:700">${esc(r.title)}</a><p class="muted small" style="margin:2px 0 0">${Number(r.left)}/${Number(r.qty)} restants</p></div>${badge(r.status)}</li>`).join('')}</ul>`
+          <div><a href="#/offres/${Number(r.id)}" style="font-weight:700">${esc(r.title)}</a><p class="muted small" style="margin:2px 0 0">${Number(r.left)}/${Number(r.qty)} restants${r.held ? ` · ${Number(r.held)} proposés par SMS` : ''}</p></div>${badge(r.status)}</li>`).join('')}</ul>`
         : '<p class="muted">Aucun don publié. <a class="sun" href="#/restaurant/publier">Publier le premier</a></p>')}
     </div>
     ${card('Valider un retrait', `<p class="muted" style="margin-top:0">Saisissez le code présenté par le bénéficiaire.</p>${pickupFormHtml()}`, { icon: '🔎' })}`)

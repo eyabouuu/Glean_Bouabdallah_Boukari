@@ -3,6 +3,7 @@ import { Router } from 'express'
 import pool from '../db.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { reserve, cancelReservation, countToday, ReservationError } from '../services/reservations.js'
+import { proposeNext } from '../services/smsFlow.js'
 import { normalizePhone, relativeDate, slot, baseUrl, RESERVATION_LABELS, CANAL_LABELS } from '../lib/format.js'
 
 const router = Router()
@@ -116,6 +117,7 @@ router.post('/reservations', async (req, res) => {
       status: RESERVATION_LABELS[reservation.status],
       slot: slot(offer.pickup_start, offer.pickup_end),
       qtyLeft: offer.portions_left,
+      held: offer.portions_held,
     })
   } catch (err) {
     sendError(res, err)
@@ -127,7 +129,10 @@ router.delete('/reservations/:id', async (req, res) => {
   const reservationId = Number(req.params.id)
   if (!Number.isInteger(reservationId)) return res.status(400).json({ error: 'Identifiant invalide.' })
   try {
-    res.json(await cancelReservation({ beneficiaryId: req.user.id, reservationId }))
+    const result = await cancelReservation({ beneficiaryId: req.user.id, reservationId })
+    // Il annule une proposition SMS : le repas mis de côté passe au bénéficiaire suivant
+    if (result.released === 'hold') await proposeNext(result.offerId, 1)
+    res.json(result)
   } catch (err) {
     sendError(res, err)
   }

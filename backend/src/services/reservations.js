@@ -4,7 +4,7 @@
 // que le bénéficiaire montre au restaurant.
 import { randomInt } from 'node:crypto'
 import pool from '../db.js'
-import { takePortion, releasePortion } from './stock.js'
+import { takePortion, releasePortion, confirmHold, releaseHold } from './stock.js'
 import { addPoints } from './points.js'
 
 // Erreur "métier" : la route renvoie `status` et `message` au front
@@ -45,16 +45,22 @@ async function newPickupCode(db) {
 
 // Pourquoi l'offre n'est pas réservable (pour un message clair)
 async function unavailableError(db, offerId) {
-  const { rows } = await db.query('SELECT status FROM offers WHERE id = $1', [offerId])
+  const { rows } = await db.query('SELECT status, portions_left, portions_held, pickup_end FROM offers WHERE id = $1', [offerId])
   const offer = rows[0]
   if (!offer) return new ReservationError(404, 'Offre introuvable.', 'introuvable')
   if (offer.status === 'ecoulee') return new ReservationError(409, 'Cette offre est épuisée.', 'epuisee')
+  // Plus rien de libre, mais des portions sont proposées par SMS : elles peuvent se libérer
+  if (offer.status === 'ouverte' && new Date(offer.pickup_end) > new Date() && offer.portions_held > 0) {
+    return new ReservationError(409, 'Tous les repas sont en cours de proposition par SMS. Revenez dans quelques minutes : un repas non confirmé est remis en ligne.', 'en_cours')
+  }
   if (offer.status === 'retiree') return new ReservationError(409, 'Cette offre a été retirée.', 'retiree')
   return new ReservationError(409, 'Le créneau de retrait de cette offre est terminé.', 'expiree')
 }
 
 // Réserve 1 portion pour un bénéficiaire. canal = 'site' ou 'sms'.
-// Si une proposition SMS "en_attente" existe déjà pour cette offre, elle est confirmée.
+// - Il a une proposition SMS "en_attente" pour cette offre : on CONFIRME la portion mise de
+//   côté pour lui (elle l'attendait, il est donc toujours servi).
+// - Sinon : on prend une portion LIBRE (jamais une portion mise de côté pour quelqu'un d'autre).
 export async function reserve({ beneficiaryId, offerId, canal }) {
   const client = await pool.connect()
   try {
@@ -84,7 +90,10 @@ export async function reserve({ beneficiaryId, offerId, canal }) {
     }
 
     // Le stock partagé : 1 seule requête atomique
-    const offer = await takePortion(client, offerId)
+    let offer = null
+    if (active[0]?.status === 'en_attente') offer = await confirmHold(client, offerId)
+    // (une proposition créée avant la mise de côté n'a rien de réservé : on prend une portion libre)
+    if (!offer) offer = await takePortion(client, offerId)
     if (!offer) throw await unavailableError(client, offerId)
 
     const code = await newPickupCode(client)
@@ -116,7 +125,8 @@ export async function reserve({ beneficiaryId, offerId, canal }) {
   }
 }
 
-// Annulation par le bénéficiaire : la portion revient dans le stock
+// Annulation par le bénéficiaire : la portion revient dans le stock.
+// Renvoie released: 'hold' quand c'était une proposition SMS (l'appelant la propose alors au suivant).
 export async function cancelReservation({ beneficiaryId, reservationId }) {
   const client = await pool.connect()
   try {
@@ -132,9 +142,15 @@ export async function cancelReservation({ beneficiaryId, reservationId }) {
       throw new ReservationError(409, 'Cette réservation ne peut plus être annulée.', 'termine')
     }
     await client.query(`UPDATE reservations SET status = 'annulee' WHERE id = $1`, [resa.id])
-    if (resa.status === 'confirmee') await releasePortion(client, resa.offer_id)
+    let released = null
+    if (resa.status === 'confirmee') {
+      await releasePortion(client, resa.offer_id)
+      released = 'portion'
+    } else if (await releaseHold(client, resa.offer_id)) {
+      released = 'hold'
+    }
     await client.query('COMMIT')
-    return { id: resa.id, status: 'annulee' }
+    return { id: resa.id, status: 'annulee', offerId: resa.offer_id, released }
   } catch (err) {
     await client.query('ROLLBACK')
     throw err
