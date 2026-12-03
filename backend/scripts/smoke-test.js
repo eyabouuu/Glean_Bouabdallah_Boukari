@@ -7,9 +7,16 @@ import path from 'node:path'
 import bcrypt from 'bcryptjs'
 import app from '../src/app.js'
 import pool from '../src/db.js'
-import { UPLOAD_DIR } from '../src/upload.js'
+import sharp from 'sharp'
+import { UPLOAD_DIR, OFFER_PHOTO_DIR } from '../src/upload.js'
 import { runScheduledTasks } from '../src/services/smsFlow.js'
+import { sendSms } from '../src/services/sms.js'
+import http from 'node:http'
+import crypto from 'node:crypto'
 
+// SÉCURITÉ : le test ne doit JAMAIS envoyer de vrais SMS, même si le .env dit "android" ou "twilio"
+// (les numéros de test pourraient appartenir à de vraies personnes)
+process.env.SMS_PROVIDER = 'simulation'
 process.env.SMS_WEBHOOK_SECRET ||= 'test-secret'
 const DOMAIN = '@glean-test.local'
 const PHONES = ['+21699000001', '+21699000002']
@@ -40,6 +47,12 @@ async function cleanup() {
     [`%${DOMAIN}`]
   )
   for (const r of rows) await unlink(path.join(UPLOAD_DIR, r.proof_path)).catch(() => {})
+  const { rows: photos } = await pool.query(
+    `SELECT o.photo_path FROM offers o JOIN users u ON u.id = o.restaurant_id
+      WHERE u.email LIKE $1 AND o.photo_path IS NOT NULL`,
+    [`%${DOMAIN}`]
+  )
+  for (const p of photos) await unlink(path.join(OFFER_PHOTO_DIR, p.photo_path)).catch(() => {})
   await pool.query('DELETE FROM sms_log WHERE phone = ANY($1)', [PHONES])
   await pool.query('DELETE FROM users WHERE email LIKE $1', [`%${DOMAIN}`])
 }
@@ -221,6 +234,86 @@ async function main() {
     check(sus.status === 200, 'Sami suspendu')
     const blocked = await api('GET', '/api/me', { token: sami })
     check(blocked.status === 403, 'son ancien jeton est bloqué immédiatement')
+
+    console.log('\n12. Traitement de photo par IA')
+    // Photo "de téléphone" : grande, avec des métadonnées EXIF
+    const phoneJpeg = await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#2a6fdb' } })
+      .jpeg().withExif({ IFD0: { Copyright: 'Téléphone de test', Make: 'TestPhone' } }).toBuffer()
+    check(Boolean((await sharp(phoneJpeg).metadata()).exif), 'la photo de départ contient des métadonnées EXIF')
+    const photoForm = new FormData()
+    for (const [k, v] of Object.entries({ title: 'Test photo', category: 'Autre', portions: '1', pickupStart: inMinutes(0), pickupEnd: inMinutes(60) })) photoForm.append(k, v)
+    photoForm.append('photo', new Blob([phoneJpeg], { type: 'image/jpeg' }), 'photo.jpg')
+    const withPhoto = await api('POST', '/api/restaurant/offers', { token: resto, form: photoForm })
+    check(withPhoto.status === 201 && withPhoto.data.offer.img, 'offre publiée avec photo', withPhoto.data)
+    const stored = await sharp(path.join(OFFER_PHOTO_DIR, path.basename(withPhoto.data.offer.img))).metadata()
+    check(!stored.exif && Math.max(stored.width, stored.height) <= 1600, `photo nettoyée : EXIF supprimé, ${stored.width}x${stored.height}`)
+
+    const badForm = new FormData()
+    badForm.append('photo', new Blob(['pas une image'], { type: 'image/jpeg' }), 'faux.jpg')
+    const badPhoto = await api('POST', '/api/restaurant/offers/analyze-photo', { token: resto, form: badForm })
+    check(badPhoto.status === 400, 'fichier illisible refusé')
+
+    const blueForm = new FormData()
+    blueForm.append('photo', new Blob([phoneJpeg], { type: 'image/jpeg' }), 'bleu.jpg')
+    const analysis = await api('POST', '/api/restaurant/offers/analyze-photo', { token: resto, form: blueForm })
+    if (analysis.status === 503) {
+      console.log('  (modèle CLIP non chargé : pas d\'internet ? analyse IA non testée)')
+    } else {
+      check(analysis.status === 200 && analysis.data.isFood === false && analysis.data.predictions.length === 5 && analysis.data.predictions[0].food === false,
+        `image unie bleue -> pas de la nourriture (vu : ${analysis.data.predictions?.[0]?.label})`, analysis.data)
+    }
+
+    console.log('\n13. SMS réels par téléphone Android (avec un FAUX téléphone)')
+    // Un petit serveur qui imite l'appli "SMS Gateway for Android" et note ce qu'il reçoit
+    const received = []
+    const fakePhone = http.createServer((req, res) => {
+      let body = ''
+      req.on('data', (c) => { body += c })
+      req.on('end', () => {
+        received.push({ method: req.method, url: req.url, auth: req.headers.authorization, body: body ? JSON.parse(body) : null })
+        res.writeHead(202, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: 'msg-1', state: 'Pending' }))
+      })
+    }).listen(0)
+    const saved = { ...process.env }
+    Object.assign(process.env, {
+      SMS_PROVIDER: 'android', SMS_GATEWAY_URL: `http://127.0.0.1:${fakePhone.address().port}`,
+      SMS_GATEWAY_USER: 'glean', SMS_GATEWAY_PASSWORD: 'motdepasse-passerelle', SMS_GATEWAY_SIGNING_KEY: 'cle-de-test',
+    })
+    try {
+      const status = await sendSms({ phone: PHONES[1], body: 'Glean : test', kind: 'info' })
+      const call = received[0]
+      check(status === 'livre' && call?.method === 'POST' && call.url === '/message', 'SMS transmis au téléphone (POST /message)')
+      check(call.auth === `Basic ${Buffer.from('glean:motdepasse-passerelle').toString('base64')}`, 'authentification Basic envoyée')
+      check(call.body.textMessage?.text === 'Glean : test' && call.body.phoneNumbers?.[0] === PHONES[1], 'texte et numéro au bon format', call.body)
+
+      fakePhone.close()
+      const failed = await sendSms({ phone: PHONES[1], body: 'Glean : test 2', kind: 'info' })
+      check(failed === 'echec', 'téléphone injoignable -> noté "échec" dans le journal, sans planter')
+
+      // Webhook "SMS reçu" signé comme le fait l'appli : HMAC-SHA256(clé, corps + horodatage)
+      const signed = async (payloadObj, { key = 'cle-de-test', ts = Math.floor(Date.now() / 1000) } = {}) => {
+        const raw = JSON.stringify(payloadObj)
+        const sig = crypto.createHmac('sha256', key).update(raw + ts).digest('hex')
+        const res = await fetch(`${base}/api/sms/android`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Signature': sig, 'X-Timestamp': String(ts) }, body: raw,
+        })
+        return { status: res.status, data: await res.json() }
+      }
+      const event = { id: `evt-${Date.now()}`, event: 'sms:received', payload: { sender: '99 000 002', message: 'bonjour' } }
+      check((await signed(event, { key: 'mauvaise-cle' })).status === 401, 'webhook avec une fausse signature refusé')
+      check((await signed(event, { ts: Math.floor(Date.now() / 1000) - 3600 })).status === 401, 'webhook trop ancien (rejeu) refusé')
+      const okRes = await signed(event)
+      check(okRes.status === 200 && okRes.data.action === 'aide', 'SMS reçu signé accepté et traité', okRes.data)
+      const dup = await signed(event)
+      check(dup.data.duplicate === true, 'même événement renvoyé -> traité une seule fois')
+    } finally {
+      fakePhone.close()
+      for (const k of ['SMS_PROVIDER', 'SMS_GATEWAY_URL', 'SMS_GATEWAY_USER', 'SMS_GATEWAY_PASSWORD', 'SMS_GATEWAY_SIGNING_KEY']) {
+        if (saved[k] === undefined) delete process.env[k]
+        else process.env[k] = saved[k]
+      }
+      process.env.SMS_PROVIDER = 'simulation'
+    }
 
     console.log(`\n✅ ${passed} vérifications réussies`)
   } finally {

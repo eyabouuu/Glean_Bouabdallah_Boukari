@@ -40,3 +40,13 @@ export const uploadOfferPhoto = makeUploader(OFFER_PHOTO_DIR, {
   'image/png': '.png',
   'image/webp': '.webp',
 }, 'photo')
+
+// Photo envoyée seulement pour être ANALYSÉE par l'IA : gardée en mémoire, jamais écrite sur le disque
+export const uploadPhotoForAnalysis = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_SIZE },
+  fileFilter: (req, file, cb) => {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) cb(null, true)
+    else cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', 'photo'))
+  },
+})

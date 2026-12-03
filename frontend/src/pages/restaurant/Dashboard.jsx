@@ -3,6 +3,7 @@ import { Plus, Users } from 'lucide-react'
 import RestaurantLayout from '../../components/RestaurantLayout'
 import PickupForm from '../../components/PickupForm'
 import StatusBadge from '../../components/StatusBadge'
+import BarChart from '../../components/BarChart'
 import ApiState from '../../components/ApiState'
 import { useApi } from '../../hooks/useApi'
 
@@ -14,7 +15,6 @@ export default function Dashboard() {
       <ApiState loading={loading} error={error}>
         {s && (() => {
           const { cur, next, pct } = s.level
-          const max = Math.max(1, ...s.week.map((w) => w.v))
           return (
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
@@ -49,16 +49,11 @@ export default function Dashboard() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-5">
                 <div className="rounded-3xl bg-moss p-6 md:col-span-3">
-                  <h2 className="font-display text-2xl font-semibold">Repas retirés cette semaine</h2>
-                  <div className="mt-6 flex h-48 items-end gap-3">
-                    {s.week.map((w, i) => (
-                      <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                        <span className="text-xs text-ivory/70">{w.v}</span>
-                        <div className="w-full rounded-t-xl bg-glean" style={{ height: `${(w.v / max) * 75}%`, minHeight: 2 }} />
-                        <span className="text-xs text-ivory/60">{w.d}</span>
-                      </div>
-                    ))}
+                  <div className="mb-5 flex items-baseline justify-between gap-3">
+                    <h2 className="font-display text-2xl font-semibold">Repas retirés, 7 derniers jours</h2>
+                    <span className="text-sm text-ivory/60">Total : <strong className="text-ivory">{s.week.reduce((t, w) => t + w.v, 0)}</strong></span>
                   </div>
+                  <BarChart data={s.week} label="Repas retirés par jour sur les 7 derniers jours" />
                 </div>
                 <div className="rounded-3xl bg-moss p-6 md:col-span-2">
                   <h2 className="font-display text-2xl font-semibold">Mes derniers dons</h2>

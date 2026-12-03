@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Send, RefreshCw } from 'lucide-react'
+import { Send, RefreshCw, Smartphone, AlertTriangle, FlaskConical } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import Card from '../../components/Card'
 import StatusBadge from '../../components/StatusBadge'
@@ -49,6 +49,24 @@ function Simulator({ onDone }) {
   )
 }
 
+// Bandeau : mode d'envoi (simulation / téléphone Android / Twilio) et état du téléphone
+function SmsStatus() {
+  const { data: s } = useApi('/api/admin/sms/status')
+  if (!s) return null
+  const { tone, icon: Icon, text } = s.provider === 'android'
+    ? s.gateway?.ok
+      ? { tone: 'border-glean/60 text-glean', icon: Smartphone, text: 'Envoi RÉEL par le téléphone Android : connecté. Les SMS partent vraiment.' }
+      : { tone: 'border-sun/60 text-sun', icon: AlertTriangle, text: "Envoi réel par téléphone Android, mais le téléphone ne répond pas : les SMS échoueront. Vérifiez que l'appli est démarrée et branchée." }
+    : s.provider === 'twilio'
+      ? { tone: 'border-glean/60 text-glean', icon: Smartphone, text: 'Envoi RÉEL via Twilio.' }
+      : { tone: 'border-ivory/25 text-ivory/80', icon: FlaskConical, text: 'Mode simulation : aucun SMS ne part réellement (SMS_PROVIDER=simulation dans le .env).' }
+  return (
+    <p role="status" className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-sm ${tone}`}>
+      <Icon size={18} className="shrink-0" aria-hidden="true" />{text}
+    </p>
+  )
+}
+
 export default function SmsLog() {
   const { data, error, loading, reload } = useApi('/api/admin/sms?limit=200')
   const [dir, setDir] = useState('Tous')
@@ -58,7 +76,8 @@ export default function SmsLog() {
   return (
     <AdminLayout>
       <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Journal des SMS</h1>
-      <p className="mt-2 text-ivory/70">Traçabilité de chaque SMS envoyé ou reçu. En phase de test, les envois sont simulés.</p>
+      <p className="mt-2 text-ivory/70">Traçabilité de chaque SMS envoyé ou reçu.</p>
+      <SmsStatus />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {[['Envoyés', smsLog.filter((s) => s.dir === 'envoyé').length], ['Reçus', smsLog.filter((s) => s.dir === 'reçu').length], ['Échecs', smsLog.filter((s) => s.status === 'échec').length]].map(([l, v]) => (

@@ -1,3 +1,7 @@
 node_modules
 .env
 uploads
+.cache
+ml/dataset
+ml/cache
+ml/doublons

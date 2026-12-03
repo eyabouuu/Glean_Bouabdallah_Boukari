@@ -5,6 +5,13 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js'
 import { UPLOAD_DIR } from '../upload.js'
 import { OFFER_SELECT, toOffer, withdrawOffer } from '../services/offers.js'
 import { handleIncomingSms } from '../services/smsFlow.js'
+import { provider, gatewayRequest } from '../services/sms.js'
+import { readFile } from 'node:fs/promises'
+import { loadClassifier, MODEL_FILE } from '../services/classifier.js'
+import { MODEL_ID } from '../services/clip.js'
+import { DISHES, NOT_FOOD, dishById } from '../services/dishes.js'
+
+const METRICS_FILE = path.join(path.dirname(MODEL_FILE), 'metrics.json')
 import { weekMeals } from '../services/stats.js'
 import { baseUrl, relativeDate, shortName } from '../lib/format.js'
 
@@ -103,37 +110,86 @@ router.get('/accounts/:id/proof', async (req, res) => {
 
 // GET /api/admin/stats : chiffres du tableau de bord (format "adminStats")
 router.get('/stats', async (req, res) => {
-  const [{ rows }, week] = await Promise.all([
+  const TODAY = `(date_trunc('day', NOW() AT TIME ZONE 'Africa/Tunis') AT TIME ZONE 'Africa/Tunis')`
+  const [{ rows }, week, { rows: recent }, { rows: top }] = await Promise.all([
     pool.query(
       `SELECT
          (SELECT COUNT(*)::int FROM reservations WHERE status = 'retiree') AS meals,
+         (SELECT COUNT(*)::int FROM reservations WHERE status = 'retiree' AND picked_up_at >= ${TODAY}) AS meals_today,
          (SELECT COUNT(DISTINCT beneficiary_id)::int FROM reservations WHERE status = 'retiree') AS people,
          (SELECT COUNT(*)::int FROM users WHERE role = 'restaurant' AND status = 'actif') AS restaurants,
          (SELECT COUNT(*)::int FROM users WHERE role = 'beneficiaire' AND status = 'actif') AS beneficiaries,
-         (SELECT COUNT(*)::int FROM users WHERE status = 'en_attente') AS pending,
-         (SELECT COUNT(*)::int FROM offers WHERE status = 'ouverte') AS open_offers,
-         (SELECT COUNT(*)::int FROM sms_log WHERE direction = 'envoye') AS sms_sent,
+         (SELECT COUNT(*)::int FROM users WHERE role = 'beneficiaire' AND status = 'en_attente') AS pending_benef,
+         (SELECT COUNT(*)::int FROM users WHERE role = 'restaurant' AND status = 'en_attente') AS pending_resto,
+         (SELECT COUNT(*)::int FROM offers WHERE status = 'ouverte' AND pickup_end > NOW()) AS open_offers,
+         (SELECT COALESCE(SUM(portions_left), 0)::int FROM offers WHERE status = 'ouverte' AND pickup_end > NOW()) AS open_portions,
+         (SELECT COUNT(*)::int FROM reservations WHERE status = 'confirmee') AS to_pickup,
+         -- Entonnoir SMS : propositions envoyées -> OUI reçus -> codes envoyés ; à côté : expirées et STOP
+         (SELECT COUNT(*)::int FROM sms_log WHERE kind = 'proposition') AS sms_proposals,
          (SELECT COUNT(*)::int FROM sms_log WHERE direction = 'recu'
             AND UPPER(TRIM(body)) IN ('OUI', 'YES', 'OK', 'نعم')) AS sms_yes,
+         (SELECT COUNT(*)::int FROM sms_log WHERE kind = 'code') AS sms_codes,
          (SELECT COUNT(*)::int FROM reservations WHERE canal = 'sms' AND status = 'expiree'
             AND confirmed_at IS NULL) AS sms_expired,
          (SELECT COUNT(*)::int FROM sms_log WHERE direction = 'recu'
-            AND UPPER(TRIM(body)) IN ('STOP', 'ARRET', 'توقف')) AS sms_stop`
+            AND UPPER(TRIM(body)) IN ('STOP', 'ARRET', 'توقف')) AS sms_stop,
+         (SELECT COUNT(*)::int FROM sms_log WHERE status = 'echec') AS sms_failed`
     ),
     weekMeals(null),
+    // Les 8 dernières réservations (confirmées, retirées, annulées ou expirées)
+    pool.query(
+      `SELECT r.id, r.status, r.canal, COALESCE(r.picked_up_at, r.confirmed_at, r.created_at) AS at,
+              b.first_name, b.last_name, o.title, rest.name AS restaurant
+         FROM reservations r
+         JOIN beneficiaries b ON b.user_id = r.beneficiary_id
+         JOIN offers o ON o.id = r.offer_id
+         JOIN restaurants rest ON rest.user_id = o.restaurant_id
+        WHERE r.status <> 'en_attente'
+        ORDER BY at DESC LIMIT 8`
+    ),
+    // Les restaurants qui ont donné le plus de repas
+    pool.query(
+      `SELECT rest.name, COUNT(r.id)::int AS meals
+         FROM restaurants rest
+         JOIN users u ON u.id = rest.user_id AND u.status = 'actif'
+         LEFT JOIN offers o ON o.restaurant_id = rest.user_id
+         LEFT JOIN reservations r ON r.offer_id = o.id AND r.status = 'retiree'
+        GROUP BY rest.user_id, rest.name
+        ORDER BY meals DESC, rest.name LIMIT 5`
+    ),
   ])
   const s = rows[0]
   res.json({
     meals: s.meals,
+    mealsToday: s.meals_today,
     people: s.people,
     // Estimation : une portion ≈ 0,5 kg de nourriture sauvée
     kg: Math.round(s.meals * 0.5),
     restaurants: s.restaurants,
     beneficiaries: s.beneficiaries,
-    pending: s.pending,
+    pending: s.pending_benef + s.pending_resto,
+    pendingBeneficiaries: s.pending_benef,
+    pendingRestaurants: s.pending_resto,
     openOffers: s.open_offers,
+    openPortions: s.open_portions,
+    toPickup: s.to_pickup,
     week,
-    sms: { sent: s.sms_sent, yes: s.sms_yes, expired: s.sms_expired, stop: s.sms_stop },
+    sms: {
+      proposals: s.sms_proposals, yes: s.sms_yes, codes: s.sms_codes,
+      expired: s.sms_expired, stop: s.sms_stop, failed: s.sms_failed,
+      // compatibilité avec l'ancien format
+      sent: s.sms_proposals,
+    },
+    recent: recent.map((r) => ({
+      id: r.id,
+      who: shortName(r.first_name, r.last_name),
+      offer: r.title,
+      restaurant: r.restaurant,
+      canal: r.canal === 'sms' ? 'SMS' : 'Site',
+      status: { confirmee: 'confirmée', retiree: 'retirée', annulee: 'annulée', expiree: 'expirée' }[r.status],
+      date: relativeDate(r.at),
+    })),
+    topRestaurants: top,
   })
 })
 
@@ -163,6 +219,38 @@ router.get('/sms', async (req, res) => {
     date: relativeDate(s.created_at),
     createdAt: s.created_at,
   })))
+})
+
+// GET /api/admin/ai : l'IA photo — modèle entraîné (transfer learning) et ses résultats d'évaluation
+router.get('/ai', async (req, res) => {
+  const clf = loadClassifier()
+  let metrics = null
+  try { metrics = JSON.parse(await readFile(METRICS_FILE, 'utf8')) } catch { /* pas encore évalué */ }
+  res.json({
+    clip: { model: MODEL_ID, zeroShotDishes: DISHES.length, notFood: NOT_FOOD.length },
+    classifier: clf && {
+      type: clf.type,
+      classes: clf.classes.map((id) => ({ id, name: dishById.get(id)?.fr || id })),
+      examples: clf.examples,
+      trainedOn: clf.trainedOn,
+      trainedAt: clf.trainedAt,
+      hyperparameters: clf.hyperparameters,
+      parameters: clf.classes.length * clf.mean.length + clf.classes.length,
+    },
+    metrics,
+  })
+})
+
+// GET /api/admin/sms/status : quel fournisseur est utilisé, et le téléphone répond-il ?
+router.get('/sms/status', async (req, res) => {
+  const p = provider()
+  if (p !== 'android') return res.json({ provider: p, real: p === 'twilio', gateway: null })
+  try {
+    await gatewayRequest('GET', '/health')
+    res.json({ provider: p, real: true, gateway: { ok: true } })
+  } catch (err) {
+    res.json({ provider: p, real: true, gateway: { ok: false, error: err.message } })
+  }
 })
 
 // POST /api/admin/sms/simulate  { from: "+21620123482", body: "OUI" }

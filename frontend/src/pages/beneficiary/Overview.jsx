@@ -5,6 +5,7 @@ import Card from '../../components/Card'
 import OfferCard from '../../components/OfferCard'
 import Photo from '../../components/Photo'
 import StatusBadge from '../../components/StatusBadge'
+import StatCard from '../../components/StatCard'
 import ApiState from '../../components/ApiState'
 import { useApi } from '../../hooks/useApi'
 import { offerImage } from '../../lib/offers'
@@ -16,6 +17,7 @@ export default function Overview() {
 
   const active = (reservations || []).filter((r) => ['en_attente', 'confirmee'].includes(r.statusKey))
   const next = active.find((r) => r.statusKey === 'confirmee')
+  const pending = active.find((r) => r.statusKey === 'en_attente')
   const near = (offers || []).filter((o) => o.qty > 0).slice(0, 3)
 
   return (
@@ -27,17 +29,11 @@ export default function Overview() {
             <p className="mt-2 text-ivory/70">Voici l'essentiel de votre espace.</p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {[
-                [Utensils, 'Repas reçus', b.mealsReceived],
-                [CalendarCheck, "Aujourd'hui", `${b.todayCount} / ${b.dailyLimit}`],
-                [Ticket, 'Réservations en cours', active.length],
-              ].map(([Icon, label, v]) => (
-                <Card key={label}>
-                  <Icon size={20} className="text-sun" />
-                  <p className="mt-3 font-display text-5xl font-extrabold">{v}</p>
-                  <p className="text-sm text-ivory/60">{label}</p>
-                </Card>
-              ))}
+              <StatCard icon={Utensils} label="Repas reçus" value={b.mealsReceived} hint="Depuis votre inscription" />
+              <StatCard icon={CalendarCheck} label="Aujourd'hui" value={`${b.todayCount} / ${b.dailyLimit}`}
+                hint={b.todayCount >= b.dailyLimit ? 'Limite atteinte, à demain !' : `Encore ${b.dailyLimit - b.todayCount} repas possible(s)`} />
+              <StatCard icon={Ticket} label="Réservations en cours" value={active.length} accent={active.length > 0}
+                hint={active.some((r) => r.statusKey === 'en_attente') ? 'Une proposition SMS attend votre réponse' : 'Codes à présenter au restaurant'} />
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-5">
@@ -51,6 +47,17 @@ export default function Overview() {
                       <p className="text-sm text-ivory/60">{next.restaurant}</p>
                       <p className="mt-2 flex items-center gap-2 text-sm"><Clock size={14} />{next.slot}</p>
                       <p className="mt-1 font-display text-3xl font-extrabold tracking-widest">{next.code}</p>
+                    </div>
+                  </div>
+                ) : pending ? (
+                  <div className="flex gap-4">
+                    <Photo src={offerImage(pending)} alt={pending.offer} className="h-28 w-28 shrink-0 rounded-xl" />
+                    <div>
+                      <StatusBadge status={pending.status} />
+                      <p className="mt-2 font-display text-lg font-semibold">{pending.offer}</p>
+                      <p className="text-sm text-ivory/60">{pending.restaurant} · retrait {pending.slot}</p>
+                      <p className="mt-1 text-sm text-ivory/80">Proposition reçue par SMS, encore {pending.minutesLeft} min pour répondre.</p>
+                      <Link to="/mes-reservations" className="mt-3 inline-block rounded-full bg-sun px-5 py-2 text-sm font-bold text-forest">Confirmer ce repas</Link>
                     </div>
                   </div>
                 ) : (

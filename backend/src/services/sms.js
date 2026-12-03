@@ -1,12 +1,53 @@
 // ENVOI DES SMS + JOURNAL
 //
-// SMS_PROVIDER=simulation (par défaut) : rien n'est envoyé, le SMS est affiché dans la
-// console et enregistré dans sms_log. Parfait pour la démo et les tests.
-// SMS_PROVIDER=twilio : envoi réel via l'API Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
-// TWILIO_FROM dans le .env). Twilio renvoie les réponses sur POST /api/sms/incoming.
+// Le fournisseur se choisit dans le .env avec SMS_PROVIDER :
+//  - simulation (par défaut) : rien n'est envoyé, le SMS est affiché dans la console et
+//    enregistré dans sms_log. Pour la démo et les tests.
+//  - android : envoi RÉEL par un téléphone Android avec une puce tunisienne, grâce à l'appli
+//    open source "SMS Gateway for Android" (https://sms-gate.app) en mode "Local Server".
+//    Variables : SMS_GATEWAY_URL, SMS_GATEWAY_USER, SMS_GATEWAY_PASSWORD.
+//    Les réponses ("OUI", "STOP") reviennent sur POST /api/sms/android (webhook signé).
+//  - twilio : envoi réel via l'API Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM).
 import pool from '../db.js'
 
-const provider = () => (process.env.SMS_PROVIDER || 'simulation').toLowerCase()
+export const provider = () => (process.env.SMS_PROVIDER || 'simulation').toLowerCase()
+
+// ---- Passerelle Android ----
+
+function gatewayConfig() {
+  const { SMS_GATEWAY_URL: url, SMS_GATEWAY_USER: user, SMS_GATEWAY_PASSWORD: password } = process.env
+  if (!url || !user || !password) {
+    throw new Error('Passerelle Android : SMS_GATEWAY_URL, SMS_GATEWAY_USER et SMS_GATEWAY_PASSWORD sont requis dans le .env')
+  }
+  return {
+    url: url.replace(/\/+$/, ''),
+    // Le mode "Local Server" n'accepte que l'authentification Basic (identifiants affichés dans l'appli)
+    auth: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`,
+  }
+}
+
+// Appel générique à l'API du téléphone (utilisé aussi par scripts/sms-gateway.js)
+export async function gatewayRequest(method, route, body) {
+  const { url, auth } = gatewayConfig()
+  const res = await fetch(`${url}${route}`, {
+    method,
+    headers: { Authorization: auth, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10_000),          // téléphone injoignable -> échec au bout de 10 s
+  })
+  const text = await res.text()
+  let data = null
+  try { data = text ? JSON.parse(text) : null } catch { data = text }
+  if (!res.ok) throw new Error(`Passerelle Android : HTTP ${res.status} ${typeof data === 'string' ? data : JSON.stringify(data)}`)
+  return data
+}
+
+async function sendWithAndroid(to, body) {
+  // Format documenté : { textMessage: { text }, phoneNumbers: [...] }
+  return gatewayRequest('POST', '/message', { textMessage: { text: body }, phoneNumbers: [to], withDeliveryReport: true })
+}
+
+// ---- Twilio ----
 
 async function sendWithTwilio(to, body) {
   const { TWILIO_ACCOUNT_SID: sid, TWILIO_AUTH_TOKEN: token, TWILIO_FROM: from } = process.env
@@ -27,7 +68,9 @@ async function sendWithTwilio(to, body) {
 export async function sendSms({ phone, body, kind, userId = null, offerId = null, reservationId = null }) {
   let status = 'livre'
   try {
-    if (provider() === 'twilio') await sendWithTwilio(phone, body)
+    const p = provider()
+    if (p === 'android') await sendWithAndroid(phone, body)
+    else if (p === 'twilio') await sendWithTwilio(phone, body)
     else console.log(`[SMS simulé -> ${phone}] ${body}`)
   } catch (err) {
     console.error(`Échec d'envoi du SMS à ${phone} :`, err.message)

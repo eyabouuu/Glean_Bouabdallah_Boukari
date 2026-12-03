@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Upload, CheckCircle2, MessageSquare, PackageOpen } from 'lucide-react'
+import { Upload, CheckCircle2, MessageSquare, PackageOpen, Sparkles, Loader2, AlertTriangle, Wand2 } from 'lucide-react'
 import RestaurantLayout from '../../components/RestaurantLayout'
 import Card from '../../components/Card'
 import StatusBadge from '../../components/StatusBadge'
@@ -39,17 +39,128 @@ function Chips({ options, value, onChange, label }) {
   )
 }
 
+// Carte "Photo" : choix du fichier, aperçu, résultat de l'IA
+function PhotoCard({ photo, preview, ai, onPick, onApply, confirmed, onConfirm }) {
+  const r = ai.result
+  return (
+    <Card title="Photo du don" icon={Sparkles}>
+      <p className="mb-3 text-sm text-ivory/70">Commencez par la photo : l'IA la reconnaît et peut remplir le formulaire pour vous. Facultatif.</p>
+      <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+        <label htmlFor="ph" className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-ivory/25 text-center text-sm hover:border-sun">
+          {preview
+            ? <img src={preview} alt="Aperçu de la photo choisie" className="h-full w-full object-cover" />
+            : <><Upload size={24} className="text-sun" /><span className="px-3">Choisir une photo<br /><span className="text-xs text-ivory/50">JPG, PNG ou WEBP, 5 Mo max</span></span></>}
+        </label>
+        <input id="ph" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onPick(e.target.files?.[0] || null)} className="sr-only" />
+
+        <div aria-live="polite" className="min-w-0">
+          {ai.status === 'idle' && <p className="text-sm text-ivory/60">Aucune photo choisie.</p>}
+          {ai.status === 'loading' && (
+            <p className="flex items-center gap-2 text-sm"><Loader2 size={16} className="animate-spin text-sun" />Analyse de la photo par l'IA…</p>
+          )}
+          {ai.status === 'error' && <p className="text-sm text-sun">{ai.error}</p>}
+          {ai.status === 'done' && r && (
+            <>
+              <p className={`flex items-start gap-2 text-sm font-medium ${r.isFood ? 'text-glean' : 'text-sun'}`}>
+                {r.isFood ? <CheckCircle2 size={18} className="shrink-0" /> : <AlertTriangle size={18} className="shrink-0" />}{r.message}
+              </p>
+
+              {r.suggestion && (
+                <div className="mt-3 rounded-xl border border-ivory/15 p-3 text-sm">
+                  <p><span className="text-ivory/60">Titre :</span> {r.suggestion.title} · <span className="text-ivory/60">Catégorie :</span> {r.suggestion.category}</p>
+                  {r.suggestion.allergens.length > 0 && <p className="mt-1"><span className="text-ivory/60">Allergènes probables :</span> {r.suggestion.allergens.join(', ')}</p>}
+                  <p className="mt-1"><span className="text-ivory/60">Étiquettes :</span> {r.suggestion.tags.join(', ')}</p>
+                  <button type="button" onClick={onApply} className="mt-3 flex items-center gap-2 rounded-full bg-sun px-4 py-2 font-bold text-forest">
+                    <Wand2 size={16} />Appliquer les suggestions
+                  </button>
+                </div>
+              )}
+
+              {!r.isFood && (
+                <label className="mt-3 flex items-start gap-2 text-sm">
+                  <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} className="mt-1" />
+                  Je confirme que cette photo montre bien le repas donné.
+                </label>
+              )}
+
+              <details className="mt-3 text-xs text-ivory/60">
+                <summary className="cursor-pointer">Ce que l'IA a reconnu</summary>
+                <ul className="mt-2 space-y-1">
+                  {r.predictions.map((p) => (
+                    <li key={p.label} className="flex items-center gap-2">
+                      <span className="w-32 truncate">{p.label}</span>
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ivory/10">
+                        <span className={`block h-full ${p.food ? 'bg-glean' : 'bg-ivory/40'}`} style={{ width: `${p.probability}%` }} />
+                      </span>
+                      <span className="w-9 text-right tabular-nums">{p.probability} %</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2">
+                  {r.source === 'classifieur'
+                    ? 'Reconnu par notre modèle entraîné sur des photos de plats tunisiens (CLIP + transfer learning).'
+                    : 'Reconnu par CLIP en zero-shot (comparaison avec une liste de descriptions de plats).'}
+                  {' '}Exécuté sur le serveur Glean : la photo n'est envoyée à aucun service externe.
+                </p>
+              </details>
+            </>
+          )}
+          {photo && ai.status !== 'loading' && (
+            <button type="button" onClick={() => onPick(null)} className="mt-3 text-xs text-ivory/60 underline">Retirer la photo</button>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 export default function PublishOffer() {
   const [f, setF] = useState(blank)
   const [allergens, setAllergens] = useState([])
   const [tags, setTags] = useState([])
   const [photo, setPhoto] = useState(null)
+  const [preview, setPreview] = useState(null)          // URL locale pour afficher la photo choisie
+  const [ai, setAi] = useState({ status: 'idle' })       // idle | loading | done | error
+  const [confirmNotFood, setConfirmNotFood] = useState(false)
+  const analysis = useRef(0)
   const [errors, setErrors] = useState([])
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)
   const { data: categories } = useApi('/api/offers/categories')
   const mine = useApi('/api/restaurant/offers')
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }))
+
+  // Une photo est choisie : aperçu + analyse par l'IA du backend
+  const pickPhoto = async (file) => {
+    if (preview) URL.revokeObjectURL(preview)
+    setPhoto(file)
+    setPreview(file ? URL.createObjectURL(file) : null)
+    setConfirmNotFood(false)
+    if (!file) {
+      analysis.current++
+      return setAi({ status: 'idle' })
+    }
+    if (file.size > 5 * 1024 * 1024) return setAi({ status: 'error', error: 'La photo dépasse 5 Mo.' })
+    setAi({ status: 'loading' })
+    const form = new FormData()
+    form.append('photo', file)
+    const ticket = ++analysis.current   // si une autre photo est choisie entre-temps, on ignore ce résultat
+    try {
+      const result = await apiPost('/api/restaurant/offers/analyze-photo', form)
+      if (ticket === analysis.current) setAi({ status: 'done', result })
+    } catch (err) {
+      if (ticket === analysis.current) setAi({ status: 'error', error: err.message })
+    }
+  }
+
+  // Remplit le formulaire avec les suggestions de l'IA (le restaurant peut tout modifier ensuite)
+  const applySuggestion = () => {
+    const s = ai.result?.suggestion
+    if (!s) return
+    setF((cur) => ({ ...cur, title: cur.title.trim() ? cur.title : s.title, category: s.category }))
+    setTags((cur) => [...new Set([...cur, ...s.tags])])
+    setAllergens((cur) => [...new Set([...cur, ...s.allergens])])
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -62,6 +173,9 @@ export default function PublishOffer() {
     if (isNaN(start) || isNaN(end)) errs.push('Indiquez la date et les heures du créneau.')
     else if (end <= new Date()) errs.push('Le créneau de retrait est déjà passé.')
     if (photo && photo.size > 5 * 1024 * 1024) errs.push('La photo dépasse 5 Mo.')
+    if (ai.result && !ai.result.isFood && !confirmNotFood) {
+      errs.push("L'IA pense que la photo ne montre pas de nourriture : changez de photo ou confirmez qu'elle est correcte.")
+    }
     setErrors(errs)
     if (errs.length) return
 
@@ -83,7 +197,7 @@ export default function PublishOffer() {
       setF(blank())
       setAllergens([])
       setTags([])
-      setPhoto(null)
+      pickPhoto(null)
       mine.reload()
     } catch (err) {
       setErrors([err.message])
@@ -119,6 +233,9 @@ export default function PublishOffer() {
       )}
 
       <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <PhotoCard photo={photo} preview={preview} ai={ai} onPick={pickPhoto} onApply={applySuggestion}
+          confirmed={confirmNotFood} onConfirm={setConfirmNotFood} />
+
         <Card title="Le repas">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2"><label htmlFor="t" className="text-sm text-ivory/70">Titre</label>
@@ -147,14 +264,6 @@ export default function PublishOffer() {
           <Chips label="Allergènes" options={ALLERGENS} value={allergens} onChange={setAllergens} />
           <p className="mb-2 mt-4 text-sm text-ivory/70">Étiquettes (aident le chatbot à trouver votre offre)</p>
           <Chips label="Étiquettes" options={TAGS} value={tags} onChange={setTags} />
-        </Card>
-
-        <Card title="Photo (facultatif)">
-          <label htmlFor="ph" className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-ivory/25 p-5 hover:border-sun">
-            <Upload size={22} className="text-sun" />
-            <span className="text-sm">{photo ? photo.name : 'Choisir une photo (JPG, PNG ou WEBP, 5 Mo maximum)'}</span>
-          </label>
-          <input id="ph" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] || null)} className="sr-only" />
         </Card>
 
         {errors.length > 0 && (

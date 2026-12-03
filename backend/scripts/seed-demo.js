@@ -12,6 +12,8 @@ import pool from '../src/db.js'
 import { UPLOAD_DIR } from '../src/upload.js'
 import { reserve, verifyPickup } from '../src/services/reservations.js'
 import { addPoints } from '../src/services/points.js'
+import { handleIncomingSms } from '../src/services/smsFlow.js'
+import { msg } from '../src/services/messages.js'
 
 export const DEMO_PASSWORD = 'demo-glean-2026'
 const DOMAIN = '@glean-demo.local'
@@ -86,7 +88,7 @@ async function seed() {
 
   const sami = await beneficiary({ email: 'sami', first: 'Sami', last: 'Ben Ali', cin: '98000001', proof: 'carte_etudiant', lang: 'fr', consent: true, phone: '+21698000001', address: 'Route de Tunis', lat: 34.7450, lng: 10.7590 }, hash)
   const amel = await beneficiary({ email: 'amel', first: 'Amel', last: 'Khemiri', cin: '98000002', proof: 'cin', lang: 'ar', consent: true, phone: '+21698000002', address: 'Sfax El Jadida', lat: 34.7420, lng: 10.7520 }, hash)
-  await beneficiary({ email: 'nizar', first: 'Nizar', last: 'Trabelsi', cin: '98000003', proof: 'carte_etudiant', lang: 'fr', consent: true, phone: '+21698000003', address: 'Route de Gabès', lat: 34.7300, lng: 10.7550 }, hash)
+  const nizar = await beneficiary({ email: 'nizar', first: 'Nizar', last: 'Trabelsi', cin: '98000003', proof: 'carte_etudiant', lang: 'fr', consent: true, phone: '+21698000003', address: 'Route de Gabès', lat: 34.7300, lng: 10.7550 }, hash)
   // Une inscription en attente, pour montrer l'écran de validation de l'admin
   await beneficiary({ email: 'hana', first: 'Hana', last: 'Cherif', cin: '98000004', proof: 'autre', lang: 'ar', consent: true, phone: '+21698000004', address: 'Cité El Habib', lat: 34.7380, lng: 10.7450, status: 'en_attente' }, hash)
 
@@ -104,10 +106,28 @@ async function seed() {
   await pool.query(`UPDATE points_log SET created_at = created_at - interval '1 day' WHERE offer_id = $1`, [old])
 
   // Offres de ce soir
-  await offer(napoli, { title: 'Pizzas margherita et 4 fromages', desc: 'Pizzas cuites ce soir, encore chaudes à la fermeture.', category: 'Pizzeria', allergens: ['gluten', 'lactose'], tags: ['vegetarien', 'pizza'], qty: 8, startMin: 0, durMin: 180 })
+  const pizzas = await offer(napoli, { title: 'Pizzas margherita et 4 fromages', desc: 'Pizzas cuites ce soir, encore chaudes à la fermeture.', category: 'Pizzeria', allergens: ['gluten', 'lactose'], tags: ['vegetarien', 'pizza'], qty: 8, startMin: 0, durMin: 180 })
   await offer(khobz, { title: 'Pain frais et baguettes', desc: 'Baguettes et pains ronds du jour, non vendus.', category: 'Boulangerie', allergens: ['gluten'], tags: ['vegetarien', 'pain'], qty: 12, startMin: 0, durMin: 120 })
   await offer(khobz, { title: 'Croissants et pains au chocolat', desc: 'Viennoiseries du matin, encore moelleuses.', category: 'Pâtisserie', allergens: ['gluten', 'lactose', 'œufs'], tags: ['vegetarien', 'dessert', 'patisserie'], qty: 6, startMin: 30, durMin: 90 })
   await offer(medina, { title: 'Soupe du jour et pain', desc: 'Soupe de légumes maison servie avec du pain.', category: 'Plats chauds', allergens: ['céleri', 'gluten'], tags: ['vegetarien', 'soupe'], qty: 7, startMin: 15, durMin: 120 })
+
+  // Circuit SMS de démo : proposition des pizzas aux 3 bénéficiaires de démo, puis Amel répond OUI.
+  // On n'appelle PAS proposeOffer() : il viserait aussi les vrais comptes proches.
+  // Et on écrit directement dans le journal : la démo n'envoie jamais de vrai SMS, même avec Twilio.
+  const { rows: pizzaRows } = await pool.query(
+    `SELECT o.*, r.name AS restaurant FROM offers o JOIN restaurants r ON r.user_id = o.restaurant_id WHERE o.id = $1`, [pizzas])
+  for (const [id, phone, lang] of [[sami, '+21698000001', 'fr'], [amel, '+21698000002', 'ar'], [nizar, '+21698000003', 'fr']]) {
+    const { rows } = await pool.query(
+      `INSERT INTO reservations (offer_id, beneficiary_id, canal, status, expires_at)
+       VALUES ($1, $2, 'sms', 'en_attente', NOW() + interval '30 minutes') RETURNING id`, [pizzas, id])
+    await pool.query(
+      `INSERT INTO sms_log (user_id, reservation_id, offer_id, phone, direction, kind, body)
+       VALUES ($1, $2, $3, $4, 'envoye', 'proposition', $5)`,
+      [id, rows[0].id, pizzas, phone, msg(lang, 'proposition', pizzaRows[0], 30)])
+  }
+  // Réponse d'Amel : même traitement qu'un vrai SMS reçu (réservation + code), mais sans envoi réel
+  process.env.SMS_PROVIDER = 'simulation'
+  await handleIncomingSms('+21698000002', 'OUI')
 
   console.log(`Démo prête. Comptes (mot de passe : voir DEMO_PASSWORD dans scripts/seed-demo.js) :
   admin${DOMAIN}       administrateur

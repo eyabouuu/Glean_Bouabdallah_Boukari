@@ -4,7 +4,8 @@ import { Router } from 'express'
 import { unlink } from 'node:fs/promises'
 import pool from '../db.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
-import { uploadOfferPhoto } from '../upload.js'
+import { uploadOfferPhoto, uploadPhotoForAnalysis } from '../upload.js'
+import { analyzePhoto, cleanPhoto } from '../services/photoAi.js'
 import { OFFER_SELECT, CATEGORIES, toOffer, withdrawOffer } from '../services/offers.js'
 import { verifyPickup, ReservationError } from '../services/reservations.js'
 import { proposeOffer } from '../services/smsFlow.js'
@@ -53,6 +54,16 @@ router.post('/offers', uploadOfferPhoto.single('photo'), async (req, res) => {
     return res.status(400).json({ error })
   }
 
+  // Traitement de la photo : bon sens, taille réduite, métadonnées GPS supprimées
+  if (req.file) {
+    try {
+      await cleanPhoto(req.file.path)
+    } catch {
+      await unlink(req.file.path).catch(() => {})
+      return res.status(400).json({ error: "La photo est illisible ou abîmée. Essayez avec une autre image." })
+    }
+  }
+
   const client = await pool.connect()
   let offerId
   try {
@@ -87,6 +98,23 @@ router.post('/offers', uploadOfferPhoto.single('photo'), async (req, res) => {
 
   const { rows } = await pool.query(`${OFFER_SELECT} WHERE o.id = $3`, [null, null, offerId])
   res.status(201).json({ offer: toOffer(rows[0], baseUrl(req)), notified })
+})
+
+// POST /api/restaurant/offers/analyze-photo (multipart, champ "photo")
+// L'IA regarde la photo AVANT la publication et propose titre, catégorie, étiquettes et allergènes.
+// La photo n'est pas enregistrée : elle reste en mémoire le temps de l'analyse.
+router.post('/offers/analyze-photo', uploadPhotoForAnalysis.single('photo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Ajoutez une photo à analyser.' })
+  try {
+    res.json(await analyzePhoto(req.file.buffer))
+  } catch (err) {
+    // Image illisible (sharp) -> 400 ; modèle pas encore chargé / pas d'internet -> 503
+    if (/unsupported image format|Input buffer|corrupt|VipsJpeg|pngload/i.test(err.message)) {
+      return res.status(400).json({ error: 'La photo est illisible ou abîmée.' })
+    }
+    console.error('Analyse photo impossible :', err.message)
+    res.status(503).json({ error: "L'analyse par IA est indisponible pour le moment. Vous pouvez publier sans." })
+  }
 })
 
 // GET /api/restaurant/offers : mes offres (les plus récentes d'abord)
