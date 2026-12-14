@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal des SMS · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><div class="space">
+  <aside>
+    <!-- Le nom de la personne connectée est ajouté par fillWho() (js/components/SpaceLayout.js) -->
+    <div class="who" id="who"><small class="muted">Administration</small><b></b></div>
+    <nav aria-label="Administration">
+      <a href="admin.html"><span aria-hidden="true">📊</span>Vue d'ensemble</a>
+      <a href="admin-validations.html"><span aria-hidden="true">🛡️</span>Validations</a>
+      <a href="admin-utilisateurs.html"><span aria-hidden="true">👥</span>Utilisateurs</a>
+      <a href="admin-offres.html"><span aria-hidden="true">🍽️</span>Offres</a>
+      <a href="admin-sms.html" class="on" aria-current="page"><span aria-hidden="true">✉️</span>Journal des SMS</a>
+      <a href="admin-ia.html"><span aria-hidden="true">🧠</span>Intelligence artificielle</a>
+    </nav>
+  </aside>
+  <main id="page">
+    <h1 class="display title">Journal des SMS</h1>
+    <p class="muted">Traçabilité de chaque SMS envoyé ou reçu.</p>
+    <!-- État du téléphone Android (envoi réel ou simulation) -->
+    <div id="banner"></div>
+    <!-- Envoyés, reçus, échecs -->
+    <div class="cols-3" style="margin-top:16px" id="kpis"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+    <section class="card"><div class="card-h"><h2>🧪 Simuler une réponse SMS</h2></div>
+      <form id="sim" class="row"><input id="from" aria-label="Numéro de l'expéditeur" placeholder="+216 20 123 456">
+        <input id="body" aria-label="Message" value="OUI" style="width:110px"><button class="btn btn-sun">Recevoir</button></form>
+      <p class="ok small" role="status" id="simResult"></p>
+      <p class="faint small">Pour la démo : tapez le numéro d'un bénéficiaire et « OUI » ou « STOP », comme s'il répondait au SMS.</p>
+    </section>
+    <section class="card"><div class="card-h"><h2>✉️ Messages</h2><div class="row">
+        <button class="pill btn-sm" data-dir="Tous" aria-pressed="true">Tous</button>
+        <button class="pill btn-sm" data-dir="envoyé" aria-pressed="false">envoyé</button>
+        <button class="pill btn-sm" data-dir="reçu" aria-pressed="false">reçu</button>
+        <button class="btn btn-sm" id="reload" aria-label="Actualiser">↻</button>
+      </div></div>
+      <div id="log"></div>
+    </section>
+  </main>
+</div></div>
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/components/SpaceLayout.js"></script>
+<script src="js/pages/admin/SmsLog.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(adminSms, 'admin')</script>
+</body>
+</html>

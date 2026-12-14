@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><div class="space">
+  <aside>
+    <!-- Le nom de la personne connectée est ajouté par fillWho() (js/components/SpaceLayout.js) -->
+    <div class="who" id="who"><small class="muted">Espace bénéficiaire</small><b></b></div>
+    <nav aria-label="Espace bénéficiaire">
+      <a href="espace.html"><span aria-hidden="true">🏠</span>Vue d'ensemble</a>
+      <a href="mes-reservations.html"><span aria-hidden="true">🎟️</span>Mes réservations</a>
+      <a href="assistant.html" class="on" aria-current="page"><span aria-hidden="true">💬</span>Assistant</a>
+      <a href="offres.html"><span aria-hidden="true">🍽️</span>Toutes les offres</a>
+      <a href="mon-profil.html"><span aria-hidden="true">👤</span>Mon profil</a>
+    </nav>
+  </aside>
+  <main id="page">
+    <h1 class="display title">Assistant Glean</h1>
+    <p class="muted">Posez votre question comme vous voulez : « fama makla qrib ? », « j'ai perdu mon code », « نحب نلغي الحجز »…</p>
+    <section class="card"><div class="card-h"><h2>🤖 Assistant Glean</h2></div>
+      <div class="chat">
+        <!-- Les messages de la conversation sont ajoutés ici -->
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <!-- Questions toutes prêtes -->
+        <div class="row" style="margin-top:10px;flex-wrap:nowrap;overflow-x:auto">
+          <button class="pill btn-sm" data-chip="Il y a quoi près de moi ?" style="white-space:nowrap">Il y a quoi près de moi ?</button>
+          <button class="pill btn-sm" data-chip="Mon code" style="white-space:nowrap">Mon code</button>
+          <button class="pill btn-sm" data-chip="Un repas sans gluten" style="white-space:nowrap">Un repas sans gluten</button>
+          <button class="pill btn-sm" data-chip="Combien de repas il me reste ?" style="white-space:nowrap">Combien de repas il me reste ?</button>
+          <button class="pill btn-sm" data-chip="fama couscous ?" style="white-space:nowrap">fama couscous ?</button>
+          <button class="pill btn-sm" data-chip="كيفاش نستلم الوجبة؟" style="white-space:nowrap">كيفاش نستلم الوجبة؟</button>
+        </div>
+        <form id="ask">
+          <!-- Message vocal : boutons affichés seulement si le navigateur sait enregistrer le micro -->
+          <button type="button" class="pill btn-sm" id="vlang" title="Langue du message vocal" aria-label="Langue du message vocal" hidden>FR</button>
+          <button type="button" class="btn" id="mic" aria-label="Message vocal" title="Appuyez pour parler, appuyez encore pour envoyer (15 s max)" hidden>🎤</button>
+          <input id="in" dir="auto" maxlength="300" aria-label="Votre message" placeholder="Écrivez votre message…" autocomplete="off">
+          <button class="btn btn-sun" aria-label="Envoyer">➤</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div></div>
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/components/SpaceLayout.js"></script>
+<script src="js/components/Voice.js"></script>
+<script src="js/pages/beneficiary/Chatbot.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(benChatbot, 'beneficiary')</script>
+</body>
+</html>

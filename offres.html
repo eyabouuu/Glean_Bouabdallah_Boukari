@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offres du jour · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><main class="wrap">
+  <h1 class="display" style="font-size:clamp(2.8rem,8vw,5rem)">Offres du jour</h1>
+  <p class="muted" style="max-width:36rem;font-size:1.1rem">Repas gratuits à récupérer ce soir près de chez vous. Tout le monde peut consulter, réclamer demande un compte bénéficiaire validé.</p>
+
+  <div class="card" style="margin-top:32px">
+    <div class="row">
+      <input id="q" aria-label="Rechercher" placeholder="Rechercher un plat ou un restaurant" style="flex:1;min-width:220px">
+      <select id="sort" aria-label="Trier"><option value="distance">Plus proches d’abord</option><option value="qty">Plus de repas d’abord</option></select>
+      <label class="row" style="gap:6px"><input type="checkbox" id="ng"> Sans gluten</label>
+    </div>
+    <!-- Les boutons de catégories (Tous, Boulangerie, Pizzeria…) viennent du serveur -->
+    <div id="cats" class="row" style="margin-top:12px"></div>
+  </div>
+
+  <!-- La liste des offres (filtrée et triée) est ajoutée ici -->
+  <div id="res"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+</main></div>
+
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/pages/Offers.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(offersPage)</script>
+</body>
+</html>

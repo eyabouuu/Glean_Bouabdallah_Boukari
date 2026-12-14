@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offre · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><main class="wrap" style="max-width:1100px">
+  <a class="muted" href="offres.html">← Retour aux offres</a>
+  <div class="two" style="margin-top:16px">
+    <div class="photo" id="photo"></div>
+    <div>
+      <p class="muted" id="meta"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></p>
+      <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)" id="title"></h1>
+      <p style="font-size:1.1rem;opacity:.85" id="desc" hidden></p>
+      <section class="card"><div class="card-h"><h2>Retrait</h2></div>
+      <div id="pickupInfo"></div>
+    </section>
+      <section class="card"><div class="card-h"><h2>⚠️ Allergènes</h2></div>
+      <div id="allergens"></div>
+    </section>
+      <div class="card"><p class="display" style="font-size:2.6rem" id="qty"></p><div id="fill"></div><div id="act" style="margin-top:20px"></div></div>
+      <section class="card"><div class="card-h"><h2>Comment ça se passe</h2></div>
+      <ol class="muted" style="margin:0;padding-left:18px">
+        <li>Vous réclamez le repas, ou vous répondez OUI au SMS.</li>
+        <li>Vous recevez un code de retrait.</li>
+        <li>Vous le présentez au restaurant pendant le créneau.</li>
+      </ol>
+    </section>
+    </div>
+  </div>
+  <!-- "Autres offres près de vous" -->
+  <div id="others"></div>
+</main></div>
+
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/pages/OfferDetail.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(detail)</script>
+</body>
+</html>

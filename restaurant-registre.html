@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registre des bénéficiaires · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><div class="space">
+  <aside>
+    <!-- Le nom de la personne connectée est ajouté par fillWho() (js/components/SpaceLayout.js) -->
+    <div class="who" id="who"><small class="muted">Espace restaurateur</small><b></b></div>
+    <nav aria-label="Espace restaurateur">
+      <a href="restaurant.html"><span aria-hidden="true">📊</span>Tableau de bord</a>
+      <a href="restaurant-publier.html"><span aria-hidden="true">➕</span>Publier un don</a>
+      <a href="restaurant-retraits.html"><span aria-hidden="true">🔎</span>Valider un retrait</a>
+      <a href="restaurant-registre.html" class="on" aria-current="page"><span aria-hidden="true">👥</span>Registre bénéficiaires</a>
+      <a href="restaurant-recompenses.html"><span aria-hidden="true">🏅</span>Récompenses</a>
+    </nav>
+  </aside>
+  <main id="page">
+    <h1 class="display title">Registre des bénéficiaires</h1>
+    <p class="muted">Personnes inscrites autour de votre commerce. Les SMS sont envoyés par Glean : vous n'avez jamais besoin de leur numéro.</p>
+    <!-- Inscrits proches, joignables par SMS, plus proche -->
+    <div class="cols-3" style="margin-top:16px" id="kpis"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+    <section class="card"><div class="card-h"><h2>👥 Bénéficiaires</h2><input id="q" aria-label="Rechercher" placeholder="🔍 Nom ou zone" style="padding:6px 14px"></div>
+      <div id="reg"></div>
+    </section>
+  </main>
+</div></div>
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/components/SpaceLayout.js"></script>
+<script src="js/pages/restaurant/common.js"></script>
+<script src="js/pages/restaurant/Registry.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(restoRegistry, 'restaurant')</script>
+</body>
+</html>

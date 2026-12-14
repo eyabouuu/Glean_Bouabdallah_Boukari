@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app">
+  <section class="hero" style="background-image:linear-gradient(rgba(14,28,21,.6),rgba(14,28,21,.85)),url(https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=2000&q=80);background-size:cover;background-position:center;color:#f5efe3">
+    <h1 class="display">Les restes d’aujourd’hui sont le repas de quelqu’un.</h1>
+    <form class="search" id="s"><input aria-label="Que cherchez-vous ?" name="q" placeholder="Un plat, un restaurant… (pizza, pain, couscous)"><button class="btn btn-sun">Voir les offres</button></form>
+    <p style="opacity:.8;margin-top:14px">Don 100 % gratuit pour les personnes en difficulté.</p>
+  </section>
+
+  <section class="band"><div style="max-width:1100px;margin:0 auto">
+    <h2 class="display" style="font-size:clamp(2.4rem,6vw,4.5rem)">Un SMS suffit.</h2>
+    <div class="steps">
+      <div><h3 style="font-size:1.5rem">1. Une offre est publiée</h3><p class="muted">Les bénéficiaires les plus proches reçoivent un SMS, un par repas disponible.</p></div>
+      <div><h3 style="font-size:1.5rem">2. Vous répondez OUI</h3><p class="muted">Pas de compte, pas de smartphone : un téléphone basique suffit.</p></div>
+      <div><h3 style="font-size:1.5rem">3. Votre code arrive</h3><p class="muted">Sans réponse en 30 minutes, le repas passe au bénéficiaire suivant.</p></div>
+    </div>
+  </div></section>
+
+  <section class="wrap" style="padding-top:80px">
+    <h2 class="display" style="font-size:clamp(2rem,5vw,3.5rem);margin-bottom:24px">Ce soir, près de chez vous</h2>
+    <!-- Les 4 premières offres du serveur sont ajoutées ici -->
+    <div id="tonight"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+  </section>
+
+  <!-- Les chiffres d'impact (repas donnés, personnes aidées, kg sauvés) sont ajoutés ici -->
+  <section style="max-width:1100px;margin:0 auto;padding:20px 24px 90px" class="steps" id="impact"></section>
+
+  <section class="final">
+    <h2 class="display" style="font-size:clamp(2.2rem,6vw,4.5rem);max-width:16ch;margin:0 auto">Un restaurant, une boulangerie, une pâtisserie ?</h2>
+    <p style="opacity:.7;margin:14px 0 28px">Publiez vos invendus en une photo : notre IA reconnaît le plat. Gagnez des points et des niveaux.</p>
+    <a class="btn" style="background:var(--forest);color:var(--ivory);padding:16px 34px;font-weight:700" href="inscription.html">Devenir restaurant partenaire</a>
+  </section>
+</div>
+
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/pages/Home.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(home)</script>
+</body>
+</html>

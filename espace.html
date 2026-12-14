@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon espace · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><div class="space">
+  <aside>
+    <!-- Le nom de la personne connectée est ajouté par fillWho() (js/components/SpaceLayout.js) -->
+    <div class="who" id="who"><small class="muted">Espace bénéficiaire</small><b></b></div>
+    <nav aria-label="Espace bénéficiaire">
+      <a href="espace.html" class="on" aria-current="page"><span aria-hidden="true">🏠</span>Vue d'ensemble</a>
+      <a href="mes-reservations.html"><span aria-hidden="true">🎟️</span>Mes réservations</a>
+      <a href="assistant.html"><span aria-hidden="true">💬</span>Assistant</a>
+      <a href="offres.html"><span aria-hidden="true">🍽️</span>Toutes les offres</a>
+      <a href="mon-profil.html"><span aria-hidden="true">👤</span>Mon profil</a>
+    </nav>
+  </aside>
+  <main id="page">
+    <h1 class="display title">Bonjour<span id="firstName"></span></h1>
+    <p class="muted">Voici l'essentiel de votre espace.</p>
+    <!-- 3 chiffres clés : repas reçus, aujourd'hui, réservations en cours -->
+    <div class="cols-3" style="margin-top:20px" id="kpis"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+    <div class="cols-2" style="margin-top:16px">
+      <section class="card"><div class="card-h"><h2>🎟️ Prochain retrait</h2></div>
+      <div id="next"></div>
+    </section>
+      <section class="card"><div class="card-h"><h2>💬 Rappels</h2></div>
+      <ul class="muted" style="margin:0;padding-left:18px;line-height:1.9">
+        <li>Répondez <b>OUI</b> au SMS dans les <b>30 minutes</b>.</li>
+        <li>Répondez <b>STOP</b> pour ne plus recevoir de SMS.</li>
+        <li>Votre code de retrait est à usage unique.</li>
+        <li>Maximum <span id="limit">2</span> réservations par jour.</li>
+      </ul>
+    </section>
+    </div>
+    <section class="card"><div class="card-h"><h2>📍 Offres proches de vous</h2><a class="sun small" href="offres.html" style="text-decoration:underline">Tout voir</a></div>
+      <div id="near"></div>
+    </section>
+    <section class="card"><div class="card-h"><h2>📞 Mes informations</h2></div>
+      <p class="small" id="info"></p>
+      <a class="sun small" href="mon-profil.html" style="text-decoration:underline">Modifier mon profil</a>
+    </section>
+  </main>
+</div></div>
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/components/SpaceLayout.js"></script>
+<script src="js/pages/beneficiary/Overview.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(benOverview, 'beneficiary')</script>
+</body>
+</html>

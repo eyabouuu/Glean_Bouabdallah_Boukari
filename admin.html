@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vue d'ensemble · Glean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Thème choisi (ou celui du système), appliqué avant l'affichage pour éviter un "flash"
+try{document.documentElement.dataset.theme=localStorage.getItem('glean-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Barre du haut : dessinée par js/components/Navbar.js (elle change selon qui est connecté) -->
+<header id="nav"></header>
+<div id="app"><div class="space">
+  <aside>
+    <!-- Le nom de la personne connectée est ajouté par fillWho() (js/components/SpaceLayout.js) -->
+    <div class="who" id="who"><small class="muted">Administration</small><b></b></div>
+    <nav aria-label="Administration">
+      <a href="admin.html" class="on" aria-current="page"><span aria-hidden="true">📊</span>Vue d'ensemble</a>
+      <a href="admin-validations.html"><span aria-hidden="true">🛡️</span>Validations</a>
+      <a href="admin-utilisateurs.html"><span aria-hidden="true">👥</span>Utilisateurs</a>
+      <a href="admin-offres.html"><span aria-hidden="true">🍽️</span>Offres</a>
+      <a href="admin-sms.html"><span aria-hidden="true">✉️</span>Journal des SMS</a>
+      <a href="admin-ia.html"><span aria-hidden="true">🧠</span>Intelligence artificielle</a>
+    </nav>
+  </aside>
+  <main id="page">
+    <div class="between">
+      <div><p class="muted" style="margin:0" id="today"></p><h1 class="display title">Vue d'ensemble</h1>
+        <p class="muted" style="margin:4px 0 0">Impact de la plateforme et éléments à traiter.</p></div>
+      <!-- Bouton "X demande(s) à valider", affiché s'il y en a -->
+      <div id="pendingBtn"></div>
+    </div>
+    <div class="cols-4" style="margin-top:20px" id="kpis"><p class="loading" aria-live="polite"><span class="spin"></span> Chargement…</p></div>
+    <div class="cols-2" style="margin-top:16px">
+      <section class="card"><div class="card-h"><h2>🛡️ À traiter</h2></div>
+      <div id="todo"></div>
+    </section>
+      <section class="card"><div class="card-h"><h2>Repas donnés, 7 derniers jours</h2><span class="muted small">Total : <b id="weekTotal">0</b></span></div>
+      <div id="week"></div>
+    </section>
+    </div>
+    <div class="cols-3" style="margin-top:16px">
+      <section class="card"><div class="card-h"><h2>✉️ SMS</h2><a class="sun small" href="admin-sms.html" style="text-decoration:underline">Journal</a></div>
+      <div id="sms"></div>
+    </section>
+      <section class="card"><div class="card-h"><h2>⚡ Activité récente</h2></div>
+      <div id="recent"></div>
+    </section>
+      <section class="card"><div class="card-h"><h2>🏆 Meilleurs donateurs</h2></div>
+      <div id="top"></div>
+    </section>
+    </div>
+  </main>
+</div></div>
+<!-- Outils communs, puis le code de cette page -->
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/data/cities.js"></script>
+<script src="js/data/food.js"></script>
+<script src="js/components/ui.js"></script>
+<script src="js/components/Navbar.js"></script>
+<script src="js/components/OfferCard.js"></script>
+<script src="js/page.js"></script>
+<script src="js/components/SpaceLayout.js"></script>
+<script src="js/pages/admin/Dashboard.js"></script>
+<!-- Démarrage : protège la page si besoin, dessine la barre du haut, puis remplit la page -->
+<script>startPage(adminDashboard, 'admin')</script>
+</body>
+</html>
