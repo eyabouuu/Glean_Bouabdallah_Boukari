@@ -1,0 +1,259 @@
+{
+  "_comment": "FAQ du chatbot : réponses écrites à la main (le chatbot n'invente jamais de réponse). questions = différentes façons de poser la même question ; la plus proche par le SENS (vecteurs e5) est choisie.",
+  "faq": [
+    {
+      "id": "fonctionnement",
+      "questions": [
+        "comment ça marche ?",
+        "c'est quoi Glean ?",
+        "comment fonctionne le site ?",
+        "kifech nesta3mel glean ?",
+        "شنوة غلين؟",
+        "كيف يعمل التطبيق؟",
+        "comment fonctionne la réservation ?",
+        "c'est quoi le principe ?",
+        "explique moi glean",
+        "chnoua el fekra ?",
+        "kifech yekhdem ?",
+        "كيفاش يخدم؟",
+        "شنوة الفكرة؟",
+        "comment marche glean ?",
+        "à quoi sert glean ?"
+      ],
+      "fr": "Glean relie les restaurants qui ont des repas en trop aux personnes qui en ont besoin. Un restaurant publie ses repas du jour ; vous en réservez un sur le site ou en répondant OUI à un SMS ; vous recevez un code GL-1234 ; vous le montrez au restaurant pendant le créneau de retrait.",
+      "ar": "غلين يربط المطاعم التي لديها وجبات زائدة بالأشخاص المحتاجين. المطعم ينشر وجباته، تحجز وجبة من الموقع أو بالرد OUI على الرسالة، تتحصل على رمز GL-1234 وتقدمه للمطعم في وقت الاستلام."
+    },
+    {
+      "id": "gratuit",
+      "questions": [
+        "c'est gratuit ?",
+        "est-ce que je dois payer ?",
+        "combien ça coûte ?",
+        "b flous ?",
+        "هل هو مجاني؟",
+        "بفلوس؟",
+        "ça coûte combien ?",
+        "c'est payant ?",
+        "il faut payer ?",
+        "bqaddech ?",
+        "بقداش؟",
+        "هل يجب أن أدفع؟",
+        "gratuit ou payant ?",
+        "mjenni ?",
+        "مجاني؟"
+      ],
+      "fr": "Oui, c'est 100 % gratuit. Les repas sont des dons des restaurants, sans contrepartie.",
+      "ar": "نعم، مجاني تماما. الوجبات هبة من المطاعم بدون مقابل."
+    },
+    {
+      "id": "sms_oui_non",
+      "questions": [
+        "comment répondre au sms ?",
+        "que veut dire OUI dans le sms ?",
+        "que faire si je réponds non ?",
+        "kifech nraja3 el sms ?",
+        "كيف أرد على الرسالة؟",
+        "ماذا يحدث إذا قلت لا؟",
+        "comment marche le sms ?",
+        "je réponds quoi au sms ?",
+        "chnoua nktib fel sms ?",
+        "ماذا أكتب في الرسالة؟",
+        "kifech nwajeb el message ?",
+        "que se passe-t-il si je dis non ?",
+        "شنوة نكتب في الميساج؟"
+      ],
+      "fr": "Quand un repas est publié près de chez vous, vous recevez un SMS : un repas est mis de côté pour vous pendant 30 minutes. Répondez OUI pour le prendre (vous recevez votre code), ou NON pour le laisser : il est alors proposé à la personne suivante.",
+      "ar": "عند نشر وجبة قريبة منك تصلك رسالة: الوجبة محجوزة لك لمدة 30 دقيقة. أرسل OUI لأخذها (يصلك الرمز) أو NON لتركها فتُعرض على شخص آخر."
+    },
+    {
+      "id": "delai_sms",
+      "questions": [
+        "combien de temps pour répondre au sms ?",
+        "j'ai répondu trop tard",
+        "le sms a expiré",
+        "9adech 3andi wa9t bech nraja3 ?",
+        "كم من الوقت للرد؟",
+        "le sms dure combien de temps ?",
+        "combien de minutes pour répondre ?",
+        "j'ai répondu en retard",
+        "9adech el wa9t mta3 el sms ?",
+        "جاوبت متأخر",
+        "كم دقيقة عندي؟",
+        "el sms expira"
+      ],
+      "fr": "Vous avez 30 minutes pour répondre au SMS. Sans réponse, le repas est proposé à la personne suivante. Vous pouvez toujours regarder si d'autres repas sont disponibles sur le site.",
+      "ar": "لديك 30 دقيقة للرد. بدون رد تُعرض الوجبة على شخص آخر. يمكنك دائما مشاهدة العروض المتوفرة في الموقع."
+    },
+    {
+      "id": "stop_sms",
+      "questions": [
+        "c'est quoi STOP ?",
+        "comment arrêter les sms ?",
+        "je ne veux plus de sms",
+        "chnoua ma3neha STOP ?",
+        "ماذا يعني STOP؟",
+        "كيف أوقف الرسائل؟",
+        "arrêter les messages",
+        "je veux me désabonner des sms",
+        "ne plus recevoir de messages",
+        "nheb nwa9ef el sms",
+        "نحب نوقف الميساجات",
+        "désactiver les sms",
+        "كيفاش نوقف الرسائل؟"
+      ],
+      "fr": "Envoyez STOP par SMS pour ne plus recevoir de propositions. Vous pourrez les réactiver dans « Mon profil ». Vous pouvez toujours réserver sur le site.",
+      "ar": "أرسل STOP لإيقاف الرسائل. يمكنك إعادة تفعيلها من «حسابي». ويمكنك دائما الحجز من الموقع."
+    },
+    {
+      "id": "activer_sms",
+      "questions": [
+        "comment activer les sms ?",
+        "pourquoi je ne reçois pas de sms ?",
+        "je veux recevoir les sms",
+        "3lech ma jawnich sms ?",
+        "لماذا لا تصلني رسائل؟",
+        "je ne reçois rien",
+        "pas de sms reçu",
+        "je veux les messages",
+        "ma yjinich sms",
+        "ما يجينيش ميساج",
+        "comment recevoir les propositions ?",
+        "نحب تجيني الرسائل"
+      ],
+      "fr": "Vérifiez dans « Mon profil » que les SMS sont activés et que votre numéro est correct. Les SMS sont envoyés seulement pour les repas proches de chez vous (quelques km), et pas si vous avez déjà atteint votre limite du jour.",
+      "ar": "تأكد في «حسابي» أن الرسائل مفعلة وأن رقمك صحيح. الرسائل تُرسل فقط للوجبات القريبة منك، وليس إذا وصلت للحد اليومي."
+    },
+    {
+      "id": "compte_attente",
+      "questions": [
+        "pourquoi mon compte est en attente ?",
+        "mon compte n'est pas validé",
+        "quand mon compte sera validé ?",
+        "3lech compte mte3i en attente ?",
+        "لماذا حسابي في الانتظار؟",
+        "quand mon compte sera actif ?",
+        "mon inscription est validée ?",
+        "compte non activé",
+        "compte mte3i mazel mch mfa3el",
+        "حسابي مازال موش مفعّل",
+        "combien de temps pour valider mon compte ?",
+        "متى يتفعل حسابي؟"
+      ],
+      "fr": "Chaque inscription est vérifiée par un administrateur de Glean à partir de votre justificatif. Dès que votre compte est validé, vous pouvez réserver.",
+      "ar": "كل تسجيل يتم التحقق منه من طرف مسؤول غلين بالاعتماد على الوثيقة التي أرسلتها. بعد التفعيل يمكنك الحجز."
+    },
+    {
+      "id": "retrait",
+      "questions": [
+        "comment récupérer le repas ?",
+        "où je récupère mon repas ?",
+        "à quelle heure je dois venir ?",
+        "le restaurant va me demander quoi ?",
+        "kifech nakhou el makla ?",
+        "كيف أستلم الوجبة؟",
+        "que dois-je montrer au restaurant ?",
+        "je vais où pour le repas ?",
+        "à quelle heure je récupère ?",
+        "win nemchi nakhou el makla ?",
+        "وقتاش نمشي ناخو الوجبة؟",
+        "comment ça se passe au restaurant ?",
+        "وين نستلم الماكلة؟"
+      ],
+      "fr": "Allez au restaurant pendant le créneau de retrait indiqué sur l'offre et montrez votre code GL-1234 (dans « Mes réservations » ou dans le SMS). Le restaurant le vérifie et vous remet le repas.",
+      "ar": "اذهب إلى المطعم في وقت الاستلام المذكور وقدّم رمزك GL-1234 (في «حجوزاتي» أو في الرسالة). المطعم يتحقق منه ويسلمك الوجبة."
+    },
+    {
+      "id": "langue",
+      "questions": [
+        "comment changer la langue ?",
+        "je veux les sms en arabe",
+        "kifech nbadel el lougha ?",
+        "كيف أغير اللغة؟",
+        "أريد الرسائل بالعربية",
+        "changer en arabe",
+        "je veux le site en arabe",
+        "passer en français",
+        "nheb bel 3arbi",
+        "نحب بالعربي",
+        "changer de langue",
+        "تغيير اللغة"
+      ],
+      "fr": "Dans « Mon profil », choisissez français ou arabe : vos SMS seront envoyés dans cette langue.",
+      "ar": "من «حسابي» اختر العربية أو الفرنسية، وستصلك الرسائل بتلك اللغة."
+    },
+    {
+      "id": "inscription",
+      "questions": [
+        "qui peut s'inscrire ?",
+        "comment créer un compte ?",
+        "quels documents faut-il ?",
+        "chkoun ynajem yetsajel ?",
+        "من يمكنه التسجيل؟",
+        "comment m'inscrire ?",
+        "il faut un justificatif ?",
+        "comment créer mon compte ?",
+        "kifech netsajel ?",
+        "كيفاش نسجل؟",
+        "quels papiers pour s'inscrire ?",
+        "شنية الوثائق المطلوبة؟"
+      ],
+      "fr": "Glean est réservé aux personnes en difficulté (étudiants, familles à faibles revenus…). L'inscription demande votre CIN et un justificatif ; un administrateur vérifie puis valide le compte.",
+      "ar": "غلين مخصص للأشخاص المحتاجين (طلبة، عائلات محدودة الدخل…). التسجيل يتطلب بطاقة التعريف ووثيقة إثبات، ثم يتحقق المسؤول ويفعّل الحساب."
+    },
+    {
+      "id": "limite",
+      "questions": [
+        "pourquoi il y a une limite ?",
+        "pourquoi seulement 2 repas ?",
+        "3lech fama limite ?",
+        "لماذا يوجد حد؟",
+        "pourquoi je suis limité ?",
+        "pourquoi pas plus de repas ?",
+        "3lech ma najemch nakhou akther ?",
+        "علاش ما نجمش ناخو أكثر؟",
+        "pourquoi une limite par jour ?",
+        "la limite revient quand ?"
+      ],
+      "fr": "La limite (en général 2 repas par jour) permet que les repas profitent au plus grand nombre de personnes. Elle se remet à zéro chaque jour à minuit.",
+      "ar": "الحد (عادة وجبتان في اليوم) يسمح بأن تستفيد أكثر عدد من الأشخاص. يتجدد كل يوم على منتصف الليل."
+    },
+    {
+      "id": "pas_venu",
+      "questions": [
+        "que se passe-t-il si je ne viens pas ?",
+        "j'ai raté le créneau",
+        "je suis arrivé en retard",
+        "fetni el wa9t",
+        "فاتني الوقت",
+        "je ne suis pas venu",
+        "si je rate le créneau ?",
+        "je suis en retard",
+        "ma jitch",
+        "ما جيتش",
+        "le créneau est fini",
+        "وقت الاستلام فات"
+      ],
+      "fr": "Si vous ne pouvez pas venir, annulez votre réservation : le repas sera donné à quelqu'un d'autre. Après la fin du créneau, la réservation expire et le code ne marche plus.",
+      "ar": "إذا لم تستطع الحضور ألغِ الحجز لتُعطى الوجبة لشخص آخر. بعد انتهاء وقت الاستلام ينتهي الحجز والرمز لا يعمل."
+    },
+    {
+      "id": "allergenes",
+      "questions": [
+        "comment voir les allergènes ?",
+        "je suis allergique",
+        "le repas contient du gluten ?",
+        "3andi 7assessiya",
+        "عندي حساسية",
+        "je suis intolérant au gluten",
+        "est-ce qu'il y a des allergènes ?",
+        "allergie alimentaire",
+        "fiha gluten ?",
+        "فيها حساسية؟",
+        "les allergènes sont indiqués ?",
+        "je suis cœliaque"
+      ],
+      "fr": "Chaque offre affiche ses allergènes (gluten, lactose, œufs…). Vous pouvez aussi me demander par exemple « un repas sans gluten ». En cas de doute, demandez au restaurant.",
+      "ar": "كل عرض يبين مسببات الحساسية (غلوتين، حليب، بيض…). يمكنك أن تطلب مني مثلا «وجبة بدون غلوتين». عند الشك اسأل المطعم."
+    }
+  ]
+}
