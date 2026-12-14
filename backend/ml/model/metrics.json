@@ -1,0 +1,125 @@
+{
+  "evaluatedAt": "2026-12-03T21:53:35.126Z",
+  "test": {
+    "correct": 39,
+    "total": 43
+  },
+  "perClass": [
+    {
+      "id": "bambalouni",
+      "name": "bambalouni",
+      "correct": 2,
+      "total": 2
+    },
+    {
+      "id": "brik",
+      "name": "brik",
+      "correct": 3,
+      "total": 3
+    },
+    {
+      "id": "jelbena",
+      "name": "jelbana",
+      "correct": 3,
+      "total": 3
+    },
+    {
+      "id": "kafteji",
+      "name": "kafteji",
+      "correct": 2,
+      "total": 3
+    },
+    {
+      "id": "kamouneya",
+      "name": "kamounia",
+      "correct": 4,
+      "total": 4
+    },
+    {
+      "id": "kouskous",
+      "name": "couscous",
+      "correct": 3,
+      "total": 4
+    },
+    {
+      "id": "loubya",
+      "name": "loubia",
+      "correct": 4,
+      "total": 4
+    },
+    {
+      "id": "mloukhia",
+      "name": "mloukhia",
+      "correct": 3,
+      "total": 3
+    },
+    {
+      "id": "nwaser",
+      "name": "nwasser",
+      "correct": 2,
+      "total": 3
+    },
+    {
+      "id": "pates",
+      "name": "pâtes (makrouna)",
+      "correct": 4,
+      "total": 5
+    },
+    {
+      "id": "rechta",
+      "name": "rechta",
+      "correct": 2,
+      "total": 2
+    },
+    {
+      "id": "riz",
+      "name": "riz",
+      "correct": 3,
+      "total": 3
+    },
+    {
+      "id": "salade_mechouia",
+      "name": "salade méchouia",
+      "correct": 4,
+      "total": 4
+    }
+  ],
+  "errors": [
+    {
+      "truth": "kafteji",
+      "guess": "couscous",
+      "prob": 44
+    },
+    {
+      "truth": "couscous",
+      "guess": "riz",
+      "prob": 61
+    },
+    {
+      "truth": "nwasser",
+      "guess": "couscous",
+      "prob": 47
+    },
+    {
+      "truth": "pâtes (makrouna)",
+      "guess": "nwasser",
+      "prob": 57
+    }
+  ],
+  "crossValidation": {
+    "folds": 5,
+    "scores": [
+      82,
+      84.8,
+      90.7,
+      80,
+      89.5
+    ],
+    "mean": 85.4,
+    "sd": 4.1
+  },
+  "zeroShot": {
+    "correct": 28,
+    "total": 43
+  }
+}

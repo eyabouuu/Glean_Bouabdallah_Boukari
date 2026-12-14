@@ -1,0 +1,970 @@
+{
+  "evaluatedAt": "2026-12-04T07:58:53.614Z",
+  "encoder": "Xenova/multilingual-e5-small",
+  "hyperparameters": {
+    "epochs": 200,
+    "learningRate": 1,
+    "l2": 0.001,
+    "seed": 7
+  },
+  "examples": 508,
+  "fromAdmin": 0,
+  "classes": [
+    "salutation",
+    "remerciement",
+    "trouver_repas",
+    "mon_code",
+    "annuler",
+    "quota",
+    "question"
+  ],
+  "parameters": 13195,
+  "perClassCount": {
+    "salutation": 65,
+    "remerciement": 69,
+    "trouver_repas": 116,
+    "mon_code": 64,
+    "annuler": 67,
+    "quota": 61,
+    "question": 66
+  },
+  "comparison": {
+    "tfidf": {
+      "test": {
+        "accuracy": 0.8,
+        "correct": 84,
+        "total": 105,
+        "macroF1": 0.7859684533153921,
+        "perClass": [
+          {
+            "id": "salutation",
+            "precision": 0.6470588235294118,
+            "recall": 0.8461538461538461,
+            "f1": 0.7333333333333334,
+            "support": 13
+          },
+          {
+            "id": "remerciement",
+            "precision": 0.7142857142857143,
+            "recall": 0.7142857142857143,
+            "f1": 0.7142857142857143,
+            "support": 14
+          },
+          {
+            "id": "trouver_repas",
+            "precision": 0.92,
+            "recall": 0.9583333333333334,
+            "f1": 0.9387755102040817,
+            "support": 24
+          },
+          {
+            "id": "mon_code",
+            "precision": 0.9090909090909091,
+            "recall": 0.7692307692307693,
+            "f1": 0.8333333333333333,
+            "support": 13
+          },
+          {
+            "id": "annuler",
+            "precision": 0.6923076923076923,
+            "recall": 0.6428571428571429,
+            "f1": 0.6666666666666666,
+            "support": 14
+          },
+          {
+            "id": "quota",
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1": 0.9230769230769231,
+            "support": 13
+          },
+          {
+            "id": "question",
+            "precision": 0.75,
+            "recall": 0.6428571428571429,
+            "f1": 0.6923076923076924,
+            "support": 14
+          }
+        ],
+        "confusion": [
+          [
+            11,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            10,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            23,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            10,
+            2,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            9,
+            1,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            12,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            0,
+            0,
+            9
+          ]
+        ]
+      },
+      "cv": {
+        "accuracy": 0.7755905511811023,
+        "macroF1": 0.7651295401175199
+      }
+    },
+    "e5": {
+      "test": {
+        "accuracy": 0.8285714285714286,
+        "correct": 87,
+        "total": 105,
+        "macroF1": 0.8251939234380041,
+        "perClass": [
+          {
+            "id": "salutation",
+            "precision": 0.5625,
+            "recall": 0.6923076923076923,
+            "f1": 0.6206896551724138,
+            "support": 13
+          },
+          {
+            "id": "remerciement",
+            "precision": 0.8,
+            "recall": 0.5714285714285714,
+            "f1": 0.6666666666666666,
+            "support": 14
+          },
+          {
+            "id": "trouver_repas",
+            "precision": 0.84,
+            "recall": 0.875,
+            "f1": 0.8571428571428572,
+            "support": 24
+          },
+          {
+            "id": "mon_code",
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666,
+            "support": 13
+          },
+          {
+            "id": "annuler",
+            "precision": 0.9230769230769231,
+            "recall": 0.8571428571428571,
+            "f1": 0.888888888888889,
+            "support": 14
+          },
+          {
+            "id": "quota",
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1": 0.9230769230769231,
+            "support": 13
+          },
+          {
+            "id": "question",
+            "precision": 0.8235294117647058,
+            "recall": 1,
+            "f1": 0.9032258064516129,
+            "support": 14
+          }
+        ],
+        "confusion": [
+          [
+            9,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            21,
+            0,
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            0,
+            0,
+            11,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            12,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            12,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            14
+          ]
+        ]
+      },
+      "cv": {
+        "accuracy": 0.8267716535433071,
+        "macroF1": 0.8255227617161253
+      }
+    },
+    "e5+tfidf": {
+      "test": {
+        "accuracy": 0.8285714285714286,
+        "correct": 87,
+        "total": 105,
+        "macroF1": 0.8285754584769364,
+        "perClass": [
+          {
+            "id": "salutation",
+            "precision": 0.5882352941176471,
+            "recall": 0.7692307692307693,
+            "f1": 0.6666666666666667,
+            "support": 13
+          },
+          {
+            "id": "remerciement",
+            "precision": 0.8181818181818182,
+            "recall": 0.6428571428571429,
+            "f1": 0.7200000000000001,
+            "support": 14
+          },
+          {
+            "id": "trouver_repas",
+            "precision": 0.84,
+            "recall": 0.875,
+            "f1": 0.8571428571428572,
+            "support": 24
+          },
+          {
+            "id": "mon_code",
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666,
+            "support": 13
+          },
+          {
+            "id": "annuler",
+            "precision": 0.9230769230769231,
+            "recall": 0.8571428571428571,
+            "f1": 0.888888888888889,
+            "support": 14
+          },
+          {
+            "id": "quota",
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1": 0.9230769230769231,
+            "support": 13
+          },
+          {
+            "id": "question",
+            "precision": 0.8,
+            "recall": 0.8571428571428571,
+            "f1": 0.8275862068965518,
+            "support": 14
+          }
+        ],
+        "confusion": [
+          [
+            10,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            21,
+            0,
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            0,
+            0,
+            11,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            12,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            12,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            12
+          ]
+        ]
+      },
+      "cv": {
+        "accuracy": 0.8326771653543307,
+        "macroF1": 0.8305483204815179
+      }
+    }
+  },
+  "threshold": 0.8,
+  "thresholds": [
+    {
+      "threshold": 0.3,
+      "coverage": 1,
+      "accuracy": 0.8326771653543307
+    },
+    {
+      "threshold": 0.4,
+      "coverage": 0.9881889763779528,
+      "accuracy": 0.8386454183266933
+    },
+    {
+      "threshold": 0.5,
+      "coverage": 0.9547244094488189,
+      "accuracy": 0.8515463917525773
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.889763779527559,
+      "accuracy": 0.8738938053097345
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.8543307086614174,
+      "accuracy": 0.8894009216589862
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.8011811023622047,
+      "accuracy": 0.914004914004914
+    }
+  ],
+  "faq": {
+    "questions": 163,
+    "entries": 13,
+    "leaveOneOutAccuracy": 0.7607361963190185,
+    "threshold": 0.931,
+    "questionScoreMedian": 0.9962581181309415,
+    "otherScoreP95": 0.931
+  },
+  "errors": [
+    {
+      "text": "bonjour ya3tik saha",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.83
+    },
+    {
+      "text": "yo",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.82
+    },
+    {
+      "text": "chniya ahwelek",
+      "truth": "salutation",
+      "pred": "trouver_repas",
+      "prob": 0.64
+    },
+    {
+      "text": "au revoir",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 1
+    },
+    {
+      "text": "يعيشك",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.91
+    },
+    {
+      "text": "بالسلامة",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.5
+    },
+    {
+      "text": "bonne soirée",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.75
+    },
+    {
+      "text": "tsbah 3la khir",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.97
+    },
+    {
+      "text": "عندكم كسكسي؟",
+      "truth": "trouver_repas",
+      "pred": "question",
+      "prob": 0.8
+    },
+    {
+      "text": "نحب نتعشى",
+      "truth": "trouver_repas",
+      "pred": "annuler",
+      "prob": 0.84
+    },
+    {
+      "text": "جيعان",
+      "truth": "trouver_repas",
+      "pred": "question",
+      "prob": 0.96
+    },
+    {
+      "text": "est-ce que j'ai une réservation ?",
+      "truth": "mon_code",
+      "pred": "quota",
+      "prob": 0.43
+    },
+    {
+      "text": "mon ticket",
+      "truth": "mon_code",
+      "pred": "salutation",
+      "prob": 0.54
+    },
+    {
+      "text": "nbadel ra2yi",
+      "truth": "annuler",
+      "pred": "trouver_repas",
+      "prob": 0.5
+    },
+    {
+      "text": "fasakh",
+      "truth": "annuler",
+      "pred": "question",
+      "prob": 0.87
+    },
+    {
+      "text": "combien de repas aujourd'hui ?",
+      "truth": "quota",
+      "pred": "trouver_repas",
+      "prob": 0.66
+    },
+    {
+      "text": "chnoua el fekra ?",
+      "truth": "question",
+      "pred": "trouver_repas",
+      "prob": 0.37
+    },
+    {
+      "text": "b flous ?",
+      "truth": "question",
+      "pred": "salutation",
+      "prob": 0.43
+    },
+    {
+      "text": "3aslema",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.84
+    },
+    {
+      "text": "saha chribtek",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.7
+    },
+    {
+      "text": "bonsoir",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.81
+    },
+    {
+      "text": "super",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.79
+    },
+    {
+      "text": "cool",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.92
+    },
+    {
+      "text": "saha",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.97
+    },
+    {
+      "text": "à demain",
+      "truth": "remerciement",
+      "pred": "trouver_repas",
+      "prob": 0.82
+    },
+    {
+      "text": "ji3an",
+      "truth": "trouver_repas",
+      "pred": "remerciement",
+      "prob": 0.74
+    },
+    {
+      "text": "jiaan barcha",
+      "truth": "trouver_repas",
+      "pred": "remerciement",
+      "prob": 0.83
+    },
+    {
+      "text": "n7eb nekel lyoum",
+      "truth": "trouver_repas",
+      "pred": "annuler",
+      "prob": 0.83
+    },
+    {
+      "text": "فما حاجة ناكلها؟",
+      "truth": "trouver_repas",
+      "pred": "question",
+      "prob": 0.99
+    },
+    {
+      "text": "عندكم دجاج؟",
+      "truth": "trouver_repas",
+      "pred": "quota",
+      "prob": 0.58
+    },
+    {
+      "text": "warini el réservation",
+      "truth": "mon_code",
+      "pred": "annuler",
+      "prob": 0.58
+    },
+    {
+      "text": "ma3adech nheb",
+      "truth": "annuler",
+      "pred": "trouver_repas",
+      "prob": 0.89
+    },
+    {
+      "text": "ما عادش نحب",
+      "truth": "annuler",
+      "pred": "trouver_repas",
+      "prob": 0.86
+    },
+    {
+      "text": "ça coûte combien ?",
+      "truth": "question",
+      "pred": "quota",
+      "prob": 0.93
+    },
+    {
+      "text": "j'ai une question",
+      "truth": "question",
+      "pred": "trouver_repas",
+      "prob": 0.42
+    },
+    {
+      "text": "عاونّي",
+      "truth": "question",
+      "pred": "trouver_repas",
+      "prob": 0.99
+    },
+    {
+      "text": "à quelle heure je dois venir ?",
+      "truth": "question",
+      "pred": "quota",
+      "prob": 0.52
+    },
+    {
+      "text": "chkoun ynajem yetsajel ?",
+      "truth": "question",
+      "pred": "quota",
+      "prob": 0.69
+    },
+    {
+      "text": "c'est gratuit ?",
+      "truth": "question",
+      "pred": "trouver_repas",
+      "prob": 0.47
+    },
+    {
+      "text": "3aweni",
+      "truth": "question",
+      "pred": "remerciement",
+      "prob": 0.98
+    },
+    {
+      "text": "coucou",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.85
+    },
+    {
+      "text": "السلام",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.6
+    },
+    {
+      "text": "comment allez-vous ?",
+      "truth": "salutation",
+      "pred": "question",
+      "prob": 0.99
+    },
+    {
+      "text": "cc",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.79
+    },
+    {
+      "text": "c bon",
+      "truth": "remerciement",
+      "pred": "mon_code",
+      "prob": 0.56
+    },
+    {
+      "text": "bslama",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 1
+    },
+    {
+      "text": "est-ce qu'il reste des repas ?",
+      "truth": "trouver_repas",
+      "pred": "quota",
+      "prob": 0.97
+    },
+    {
+      "text": "j'ai faim",
+      "truth": "trouver_repas",
+      "pred": "annuler",
+      "prob": 0.72
+    },
+    {
+      "text": "حجزي",
+      "truth": "mon_code",
+      "pred": "annuler",
+      "prob": 0.44
+    },
+    {
+      "text": "enlève ma réservation",
+      "truth": "annuler",
+      "pred": "mon_code",
+      "prob": 0.59
+    },
+    {
+      "text": "quelqu'un d'autre peut le prendre",
+      "truth": "annuler",
+      "pred": "quota",
+      "prob": 0.42
+    },
+    {
+      "text": "بقالي وجبة؟",
+      "truth": "quota",
+      "pred": "trouver_repas",
+      "prob": 0.61
+    },
+    {
+      "text": "فسرلي",
+      "truth": "question",
+      "pred": "annuler",
+      "prob": 0.33
+    },
+    {
+      "text": "explique moi",
+      "truth": "question",
+      "pred": "salutation",
+      "prob": 0.44
+    },
+    {
+      "text": "fasarli",
+      "truth": "question",
+      "pred": "annuler",
+      "prob": 0.92
+    },
+    {
+      "text": "مساء الخير",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.68
+    },
+    {
+      "text": "كيفاش حالك",
+      "truth": "salutation",
+      "pred": "question",
+      "prob": 0.81
+    },
+    {
+      "text": "ça va ?",
+      "truth": "salutation",
+      "pred": "question",
+      "prob": 0.98
+    },
+    {
+      "text": "ciao",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.98
+    },
+    {
+      "text": "bye bye",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.53
+    },
+    {
+      "text": "bye",
+      "truth": "remerciement",
+      "pred": "salutation",
+      "prob": 0.71
+    },
+    {
+      "text": "je suis affamé",
+      "truth": "trouver_repas",
+      "pred": "annuler",
+      "prob": 0.54
+    },
+    {
+      "text": "une salade",
+      "truth": "trouver_repas",
+      "pred": "salutation",
+      "prob": 0.79
+    },
+    {
+      "text": "وريني الحجز",
+      "truth": "mon_code",
+      "pred": "annuler",
+      "prob": 0.83
+    },
+    {
+      "text": "ألغي",
+      "truth": "annuler",
+      "pred": "salutation",
+      "prob": 0.71
+    },
+    {
+      "text": "الحد",
+      "truth": "quota",
+      "pred": "remerciement",
+      "prob": 0.9
+    },
+    {
+      "text": "je peux prendre un autre repas ?",
+      "truth": "quota",
+      "pred": "trouver_repas",
+      "prob": 0.51
+    },
+    {
+      "text": "aide",
+      "truth": "question",
+      "pred": "remerciement",
+      "prob": 0.64
+    },
+    {
+      "text": "شنوة غلين؟",
+      "truth": "question",
+      "pred": "trouver_repas",
+      "prob": 0.7
+    },
+    {
+      "text": "marhba",
+      "truth": "salutation",
+      "pred": "trouver_repas",
+      "prob": 0.95
+    },
+    {
+      "text": "hello glean",
+      "truth": "salutation",
+      "pred": "question",
+      "prob": 0.51
+    },
+    {
+      "text": "bsr",
+      "truth": "salutation",
+      "pred": "remerciement",
+      "prob": 0.98
+    },
+    {
+      "text": "mrc",
+      "truth": "remerciement",
+      "pred": "question",
+      "prob": 0.33
+    },
+    {
+      "text": "merci pour l'aide",
+      "truth": "remerciement",
+      "pred": "question",
+      "prob": 0.72
+    },
+    {
+      "text": "nickel",
+      "truth": "remerciement",
+      "pred": "trouver_repas",
+      "prob": 0.37
+    },
+    {
+      "text": "allah yarham waldik",
+      "truth": "remerciement",
+      "pred": "annuler",
+      "prob": 0.68
+    },
+    {
+      "text": "nheb kafteji",
+      "truth": "trouver_repas",
+      "pred": "annuler",
+      "prob": 0.47
+    },
+    {
+      "text": "warini el makla",
+      "truth": "trouver_repas",
+      "pred": "salutation",
+      "prob": 0.87
+    },
+    {
+      "text": "chnoua el offres ?",
+      "truth": "trouver_repas",
+      "pred": "question",
+      "prob": 0.56
+    },
+    {
+      "text": "شنوة فما اليوم؟",
+      "truth": "trouver_repas",
+      "pred": "quota",
+      "prob": 0.56
+    },
+    {
+      "text": "donne le repas à quelqu'un d'autre",
+      "truth": "annuler",
+      "pred": "trouver_repas",
+      "prob": 0.61
+    },
+    {
+      "text": "نجم نزيد وجبة؟",
+      "truth": "quota",
+      "pred": "trouver_repas",
+      "prob": 0.79
+    },
+    {
+      "text": "comment fonctionne la réservation ?",
+      "truth": "question",
+      "pred": "mon_code",
+      "prob": 0.75
+    },
+    {
+      "text": "où je récupère mon repas ?",
+      "truth": "question",
+      "pred": "quota",
+      "prob": 0.42
+    },
+    {
+      "text": "بقداش؟",
+      "truth": "question",
+      "pred": "quota",
+      "prob": 0.56
+    }
+  ]
+}
