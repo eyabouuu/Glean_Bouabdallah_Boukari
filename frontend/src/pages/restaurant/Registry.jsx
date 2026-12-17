@@ -1,0 +1,1 @@
+export default function Registry() { return <div className="p-8 text-2xl font-bold">Registry</div> }
