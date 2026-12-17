@@ -1,203 +1,75 @@
-# Glean – Intelligent Restaurant Management Platform
+Glean 🍲
 
-**Glean** is an intelligent restaurant management platform that combines web technologies, artificial intelligence, and mobile communication to simplify restaurant operations and enhance the customer experience.
+Glean est une plateforme web contre le gaspillage alimentaire : les restaurants publient leurs surplus, les bénéficiaires les réservent (sur le site ou par SMS) et viennent les récupérer.
 
-The project integrates restaurant management features with AI-powered services, including food image classification, a conversational assistant, voice transcription, and SMS notifications.
+Projet réalisé en binôme à l’ENET’Com (module Développement Web Dynamique) par Eya Bouabdallah et Youssef Boukari.
 
----
+✨ Fonctionnalités
+Bénéficiaire : consulter les offres, réserver, suivre ses réservations, gérer son profil, parler à l’assistant (texte ou voix).
+Restaurant : publier une offre avec photo, valider les retraits, tenir le registre des bénéficiaires, gagner des récompenses, voir la prévision du surplus.
+Administrateur : valider les comptes, gérer les utilisateurs et les offres, suivre le journal SMS et la partie IA.
+🤖 Intelligence artificielle
 
-## Overview
+Les modèles tournent sur notre serveur, sans API payante.
 
-Glean aims to provide a centralized platform where restaurant administrators and customers can interact with restaurant services through an intuitive web application.
+Fonction	Technique
+Reconnaissance du plat sur la photo	CLIP + notre classifieur softmax (plats tunisiens), CLIP zero-shot pour le reste
+Chatbot (compréhension de la demande)	multilingual-e5 + TF-IDF + softmax
+Réponses aux questions fréquentes	recherche par similarité cosinus (réponses écrites à la main)
+Messages vocaux	Whisper (small)
+Prévision du surplus de demain	lissage exponentiel, ou régression ridge si elle fait mieux
+🛠️ Technologies
+Frontend : HTML, CSS, JavaScript
+Backend : Node.js, Express 5
+Base de données : PostgreSQL
+Sécurité : JWT, bcrypt
+SMS : simulation, téléphone Android (SMS Gateway for Android) ou Twilio
+📁 Structure
+├── web/              # pages HTML, CSS et JavaScript
+└── backend/
+    ├── src/          # serveur, routes, services, schema.sql
+    ├── ml/           # dataset, entraînement et modèles
+    └── scripts/      # données de démo, tests, SMS
+🚀 Installation
 
-The platform combines a web interface, a backend API, AI services, and an Android-based SMS gateway.
+Prérequis : Node.js (20.11 ou plus) et PostgreSQL.
 
-## Key Features
-
-### Restaurant Management
-- Restaurant information management.
-- Reservation management.
-- Offers and promotions.
-- User authentication and profile management.
-- Administrative dashboard.
-
-### Artificial Intelligence
-
-- **Food Image Classification:** Uses CLIP-based image classification to identify food categories.
-- **Intelligent Assistant:** Provides conversational assistance and responds to user queries.
-- **Voice Transcription:** Integrates OpenAI Whisper to convert voice messages into text.
-
-### SMS Integration
-- SMS notifications through an Android-based SMS gateway.
-- Communication between the Express backend and the Android device.
-- HTTP-based gateway integration.
-- Network connectivity between the backend server and the mobile device.
-
-### Security
-- JWT-based authentication.
-- Backend API validation.
-- Controlled communication between application components.
-
----
-
-## System Architecture
-
-The application follows a modular architecture in which the frontend communicates with the backend through REST APIs.
-
-```mermaid
-flowchart TD
-    A[Web Application] --> B[Express Backend]
-    B --> C[Authentication and REST APIs]
-    B --> D[AI Services]
-    D --> E[CLIP - Food Classification]
-    D --> F[Whisper - Voice Transcription]
-    D --> G[Conversational Assistant]
-    B --> H[Android SMS Gateway]
-    H --> I[SMS Notifications]
-```
-
-## Technology Stack
-
-| Component | Technologies |
-|---|---|
-| Frontend | Web technologies |
-| Backend | Node.js, Express.js |
-| Authentication | JWT |
-| Food Classification | CLIP |
-| Voice Processing | OpenAI Whisper |
-| Communication | REST API, HTTP |
-| SMS Gateway | Android-based gateway |
-
-## Project Structure
-
-The project is organized into two main application components:
-
-```text
-Glean/
-├── web/
-│   ├── frontend/
-│   └── backend/
-│
-├── README.md
-└── .gitignore
-```
-
-*Additional AI services and configuration files are maintained according to their respective modules.*
-
-## Installation and Setup
-
-### Prerequisites
-
-- Node.js and npm
-- Git
-- Python (for Python-based AI services)
-- Android device configured as an SMS gateway (for SMS functionality)
-
-### 1. Clone the repository
-
-```bash
-git clone <REPOSITORY_URL>
-cd Glean
-```
-
-### 2. Configure the Backend
-
-Navigate to the backend directory:
-
-```bash
-cd web/backend
+Créer une base PostgreSQL nommée glean.
+Installer les dépendances :
+bash
+cd backend
 npm install
-```
-
-Create a `.env` file based on the required backend configuration.
-
-Example SMS gateway configuration:
-
-```env
-SMS_GATEWAY_URL=http://<ANDROID_DEVICE_IP>:8080
-```
-
-Replace `<ANDROID_DEVICE_IP>` with the IP address of the Android device running the SMS gateway.
-
-### 3. Configure the Frontend
-
-Navigate to the frontend directory:
-
-```bash
-cd web/frontend
-npm install
-```
-
-Configure the frontend API URL according to the backend server configuration.
-
-### 4. Launch the Application
-
-Start the backend and frontend using their respective project scripts.
-
-```bash
+cp .env.example .env
+Remplir le fichier .env (base de données, JWT_SECRET, compte admin).
+Créer les tables et lancer le serveur :
+bash
+npm run db:init
+npm run db:seed    # facultatif : données de démonstration
 npm run dev
-```
+Ouvrir http://localhost:3000
 
-*The exact startup commands depend on the scripts defined in each module's `package.json`.*
+Les modèles d’IA sont téléchargés à la première utilisation : il faut une connexion Internet et un peu de patience.
 
----
+🔑 Comptes de démonstration
 
-## SMS Communication Workflow
+Après npm run db:seed, les comptes en @glean-demo.local utilisent le mot de passe demo-glean-2026. Ils servent uniquement aux tests en local.
 
-The SMS integration uses an Android device as a gateway.
+📱 SMS
 
-1. The user initiates an SMS-related action from the web application.
-2. The frontend sends an HTTP request to the Express backend.
-3. The backend processes the request.
-4. Express communicates with the Android SMS gateway using its local network IP address.
-5. The Android device handles the SMS transmission.
-6. The backend returns the operation status to the frontend.
+Par défaut (SMS_PROVIDER=simulation), aucun SMS n’est envoyé : les messages sont affichés dans la console et enregistrés en base.
 
-Example network configuration:
+Pour de vrais SMS, mettre SMS_PROVIDER=android, remplir les variables SMS_GATEWAY_*, puis :
 
-| Component | Address |
-|---|---|
-| Backend | `localhost:3000` |
-| Android Gateway | `192.168.100.6:8080` |
+bash
+npm run sms:check
+npm run sms:webhook
+npm run sms:test
+🧪 Commandes utiles
+Commande	Rôle
+npm run test:smoke	test rapide de l’application
+npm run ml:all	réentraîner et évaluer le modèle photo
+npm run chat:train	réentraîner le chatbot
+npm run db:seed -- --reset	supprimer les données de démo
+📄 Licence
 
-Both devices must be reachable over the same network or an appropriately configured network connection.
-
----
-
-## Artificial Intelligence Modules
-
-### Food Image Classification
-The classification module uses CLIP to analyze food images and associate them with predefined food categories.
-
-### Voice Transcription
-Whisper processes voice input and converts audio into text, enabling voice-based interaction.
-
-### Conversational Assistant
-The assistant provides an interactive interface for users to obtain information and communicate with the platform.
-
----
-
-## Security Considerations
-
-- Keep credentials and API keys in environment variables.
-- Never commit `.env` files.
-- Validate incoming API requests.
-- Protect sensitive endpoints with authentication.
-- Restrict access to the SMS gateway to trusted network clients.
-
----
-
-## Project Contributors
-
-**Project: Glean**
-
-Developed by:
-
-- **Eya Bouabdallah**
-- **Boukari**
-
----
-
-## License
-
-This project is developed for academic purposes. Licensing and redistribution conditions should be defined by the project owners.
+MIT
